@@ -167,7 +167,7 @@ fn a_session_of_keys_moves_marks_archives_undoes_finds_searches_trashes_and_show
         "1 of 6 - 1 message",
         ":trash",
         "+ Trashed 1 message - u to undo",
-        "147 keys and commands - lines 1-18 of 73",
+        "148 keys and commands - lines 1-18 of 73",
     ];
     let mut last = 0;
     for words in steps {
@@ -1233,6 +1233,46 @@ fn agent_write_from_the_menu_hands_over_the_words_alone_and_a_failure_is_logged(
     let line = log.lines().find(|line| line.contains("the agent command failed")).unwrap_or_else(|| panic!("{log}"));
     assert!(line.contains("function=\"write\" kind=\"exited\" status=Some(7)"), "{line}");
     assert!(!log.contains("PRINTED") && !frames.iter().any(|f| f.contains("PRINTED")), "{log}");
+}
+
+/// A new message opens with the cursor in To, where `A` and `:` are
+/// letters. `^g` opens the agent's menu from there: `c`, an address, the
+/// chord, `w`, the words and Enter, with a line of shell for the agent.
+#[test]
+fn ctrl_g_in_the_to_field_opens_the_agent_s_menu_and_w_writes_from_the_words() {
+    let home = scratch_home("agent-chord");
+    fs::create_dir_all(home.join(".config/tuimex")).unwrap();
+    let answers = "cat > ../../../agent-heard; echo 'Hi [person-1a],'; echo; echo 'Friday at ten it is.'";
+    let config = format!("[agent]\ncommand = [\"sh\", \"-c\", \"{answers}\"]\n");
+    fs::write(home.join(".config/tuimex/config.toml"), config).unwrap();
+    let keys = "c|Priya Raman <priya@example.net>|\x07|w|move the review to Friday, tell Priya|\r|\x1b|n|:q\r";
+    let out = on_a_pty(&home, keys, &["--fixtures"], &[("ON_PTY_STEPS", "|"), ("ON_PTY_PAUSE", "0.3")]);
+    let screen = String::from_utf8(out.stdout).unwrap();
+    assert_eq!(out.status.code(), Some(0), "the terminal showed {screen:?}");
+    let frames = frames(&screen);
+    let shows = |words: &str| frames.iter().position(|frame| frame.contains(words));
+    let steps = [
+        "Tab next field - Enter edit - ^g agent - ^s send - Esc close",
+        "    w   write from a few words",
+        ":agent write move the review to Friday, tell Priya",
+        "    % Writing a message - from your words alone",
+        "+ Message written - u to undo",
+        "+ Draft discarded",
+    ];
+    let mut last = 0;
+    for words in steps {
+        let at = shows(words).unwrap_or_else(|| panic!("no frame shows {words:?}; the frames were {frames:#?}"));
+        assert!(at >= last, "{words:?} was shown before the step before it");
+        last = at;
+    }
+    let menu = &frames[shows("    w   write from a few words").unwrap()];
+    assert!(menu.contains(">   To       Priya Raman <priya@example.net>"), "the cursor is in To: {menu:?}");
+    assert!(menu.contains("nothing is sent until you pick"), "{menu:?}");
+    let wrote = &frames[shows("+ Message written").unwrap()];
+    assert!(wrote.contains("    Hi Priya,\n") && wrote.contains("    Friday at ten it is."), "{wrote:?}");
+    assert!(wrote.contains(">   To       Priya Raman <priya@example.net>\n"), "To is as it was typed: {wrote:?}");
+    let heard = fs::read_to_string(home.join("agent-heard")).expect("the command was handed a prompt");
+    assert!(heard.ends_with("----------\nmove the review to Friday, tell [person-1a]\n"), "{heard}");
 }
 
 /// Every file under `dir`, by its path from there, with its bytes.

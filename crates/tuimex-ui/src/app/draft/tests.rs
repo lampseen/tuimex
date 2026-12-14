@@ -101,9 +101,9 @@ fn tab_and_shift_tab_walk_the_fields_and_enter_moves_on_until_the_body() {
     assert!(app.asks().is_empty());
     press(&mut app, "\r");
     assert_eq!(asked(&app.asks()), ["Edit"], "and there it opens the editor");
-    assert_eq!(said(&mut app), "Tab next field · Enter edit · A agent · ^s send · Esc close");
+    assert_eq!(said(&mut app), "Tab next field · Enter edit · ^g agent · ^s send · Esc close");
     app.key(Key::Tab);
-    let choosing = "Tab next field · h l identity · Enter edit · A agent · ^s send · Esc close";
+    let choosing = "Tab next field · h l identity · Enter edit · ^g agent · ^s send · Esc close";
     assert_eq!(said(&mut app), choosing, "the keys that choose are named on From, where they are not letters");
 }
 
@@ -574,6 +574,53 @@ fn agent_write_asks_for_words_refuses_none_and_opens_a_new_message() {
     let AgentAsk::Write { request } = answer(&mut app, Ok("Lunch on Thursday?")) else { panic!() };
     assert_eq!(request, "lunch on Thursday?");
     assert_eq!(said(&mut app), "✓ Message written · u to undo");
+}
+
+/// A new message opens with the cursor in To, where `A` and `:` are
+/// letters: `^g` is the way to the agent from there, and from every other
+/// field. It types nothing, and the menu is the one `A` opens.
+#[test]
+fn ctrl_g_opens_the_agent_s_menu_from_every_field_of_compose() {
+    let menu = ["  Agent", "    r   write a reply", "    w   write from a few words", "    t   tidy what I wrote"];
+    for (tabs, field) in [(0, "To"), (1, "Cc"), (2, "Bcc"), (3, "Subject"), (4, ""), (5, "From")] {
+        let mut app = after(&format!("c{}", "\t".repeat(tabs)));
+        let before = focused(&mut app);
+        press(&mut app, "^g");
+        let rows = screen(&mut app);
+        assert_eq!(rows[33..37], menu, "{field}");
+        assert_eq!((rows[38].as_str(), rows[39].as_str()), ("  nothing is sent until you pick", "  Esc cancel"));
+        assert!(app.asks().is_empty(), "{field}: opening the menu sends nothing");
+        press(&mut app, "\x1b");
+        assert_eq!(focused(&mut app), before, "{field}: Esc closes the menu, and the chord typed nothing");
+    }
+    // In To, `A` and `:` are letters of the address, as they were.
+    let mut app = after("cA:");
+    assert_eq!(focused(&mut app), "▌   To       A:");
+    assert!(!screen(&mut app).iter().any(|row| row == "  Agent"));
+    // From To, `w` asks for the words, and Enter hands them over.
+    let mut app = after("cpriya@example.net^gw");
+    assert_eq!(said(&mut app), ":agent write");
+    press(&mut app, "Friday at ten\r");
+    let AgentAsk::Write { request } = answer(&mut app, Ok("Could we meet on Friday at ten?")) else { panic!() };
+    assert_eq!(request, "Friday at ten");
+    assert_eq!(said(&mut app), "✓ Message written · u to undo");
+    assert_eq!(focused(&mut app), "▌   To       priya@example.net", "the cursor is where it was, and To is the user's");
+    // The chord is compose's: on the list and in the reader it is no key.
+    let mut app = after("^g");
+    assert!(!screen(&mut app).iter().any(|row| row == "  Agent"));
+    assert!(app.asks().is_empty());
+}
+
+#[test]
+fn without_an_agent_ctrl_g_says_what_is_missing_and_the_hint_does_not_name_it() {
+    let mut app = app_with(fx::inbox(), false);
+    press(&mut app, "c");
+    assert_eq!(said(&mut app), "Tab next field · Enter edit · ^s send · Esc close");
+    press(&mut app, "^g");
+    assert_eq!(said(&mut app), "E ^g: no agent is set up · add an [agent] table to the config");
+    assert!(!screen(&mut app).iter().any(|row| row == "  Agent"));
+    assert!(app.asks().is_empty(), "nothing leaves");
+    assert_eq!(focused(&mut app), "▌   To", "and nothing was typed");
 }
 
 #[test]

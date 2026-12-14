@@ -743,7 +743,7 @@ impl App {
             "global.command" => self.mode = Mode::Command(Editor::default()),
             "global.help" => self.mode = Mode::Help(String::new(), 0),
             "global.undo" => self.undo(),
-            "global.agent" => self.agent_menu(),
+            "global.agent" => self.agent_menu("global.agent"),
             "global.redraw" => self.redraw = true,
             "global.calendar" => self.calendar_open(None),
             _ => {}

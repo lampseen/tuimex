@@ -31,10 +31,10 @@
     Left Right  as h and l                                                    w                write from your words    
     Enter       edit body in $EDITOR                                          t                tidy, in compose         
     ^a          attach a file                                                 s                summarise the thread     
-    ^s          send summary                                                  l                review a link, in links  
-    ^d          save the draft                                                                                          
-    Esc         close; keep or discard                                        Invitation (after i)                      
-                                                                              a                accept                   
+    ^g          agent menu, any field                                         l                review a link, in links  
+    ^s          send summary                                                                                            
+    ^d          save the draft                                                Invitation (after i)                      
+    Esc         close; keep or discard                                        a                accept                   
                                                                                                                         
-  147 keys and commands · lines 1-34 of 73                                                  sending in 6s · 1 not sent  
+  148 keys and commands · lines 1-34 of 73                                                  sending in 6s · 1 not sent  
   type to filter · ^d ^u scroll · Esc back                                                                              

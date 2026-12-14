@@ -94,8 +94,13 @@ Nothing is sent until you pick. Without the table, `A` says no agent is
 set up. [The agent](The-agent) says how to set one up and what leaves the
 machine.
 
+In compose the menu is on `^g`, from any field. A new message starts in
+To, where a typed `A` is the letter, so `^g` is the key there: `^g` then
+`w` and a few words writes the message from them.
+
 When nothing else is on it, the command line names a few keys for what is
-selected: `c write` among them, and `A agent` when there is an agent.
+selected: `c write` among them, and `A agent` when there is an agent, or
+`^g agent` in compose.
 
 ---
 

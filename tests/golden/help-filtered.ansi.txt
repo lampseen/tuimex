@@ -11,6 +11,9 @@
 {fg}    s                                      {dim}summarise the thread{fg}                                                         
 {fg}    l                                      {dim}review a link, in links{fg}                                                      
 {fg}                                                                                                                        
+{fg}    {fg b}Compose{fg}                                                                                                             
+{fg}    ^g                                     {fg b u}agent{dim} menu, any field{fg}                                                        
+{fg}                                                                                                                        
 {fg}    {fg b}Commands{fg}                                                                                                            
 {fg}    :{fg b u}agent{fg} reply|write|tidy|summary|link   {dim}reply, write, tidy, summary or link: hand text to the {fg b u}agent{fg}                  
 {fg}                                                                                                                        
@@ -33,8 +36,5 @@
 {fg}                                                                                                                        
 {fg}                                                                                                                        
 {fg}                                                                                                                        
-{fg}                                                                                                                        
-{fg}                                                                                                                        
-{fg}                                                                                                                        
-{fg}  {dim}7 of 147 shown{fg}                                                                            sending in 6s{dim} · {err}1 not sent{fg}  
+{fg}  {dim}8 of 148 shown{fg}                                                                            sending in 6s{dim} · {err}1 not sent{fg}  
 {fg}  /agent{bg bg=acc} {fg}                                                                                                               

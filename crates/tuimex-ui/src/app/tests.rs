@@ -636,12 +636,12 @@ fn help_shows_only_what_matches_what_is_typed_under_its_headings_and_esc_closes_
     let mut app = after("?");
     let rows = screen(&mut app, 120, 40);
     assert_eq!((rows[0].as_str(), rows[39].as_str()), ("  Help", "  type to filter · ^d ^u scroll · Esc back"));
-    assert_eq!(rows[38].split("   ").next(), Some("  147 keys and commands · lines 1-35 of 73"));
+    assert_eq!(rows[38].split("   ").next(), Some("  148 keys and commands · lines 1-35 of 73"));
     // Scrolled to the end, then filtered to less than a page: the page
     // is shown from its top, and says no lines.
     press(&mut app, "^d^d^dagent");
     let rows = screen(&mut app, 120, 40);
-    let shown: Vec<&str> = rows[2..16].iter().map(|row| row.trim()).collect();
+    let shown: Vec<&str> = rows[2..19].iter().map(|row| row.trim()).collect();
     let agent = [
         "Agent (after A)",
         "r                                      write a reply",
@@ -651,26 +651,27 @@ fn help_shows_only_what_matches_what_is_typed_under_its_headings_and_esc_closes_
     ];
     assert_eq!(shown[..2], ["Everywhere", "A                                      what the agent can do"]);
     assert_eq!(shown[3..8], agent, "a section whose heading matches is shown whole");
+    assert_eq!(shown[10..12], ["Compose", "^g                                     agent menu, any field"]);
     assert_eq!(
-        shown[10..12],
+        shown[13..15],
         [
             "Commands",
             ":agent reply|write|tidy|summary|link   reply, write, tidy, summary or link: hand text to the agent"
         ]
     );
-    assert!(rows[16..37].iter().all(|row| row.is_empty()), "what does not match is not drawn: {rows:#?}");
-    assert_eq!((rows[38].split("   ").next(), rows[39].as_str()), (Some("  7 of 147 shown"), "  /agent"));
+    assert!(rows[19..37].iter().all(|row| row.is_empty()), "what does not match is not drawn: {rows:#?}");
+    assert_eq!((rows[38].split("   ").next(), rows[39].as_str()), (Some("  8 of 148 shown"), "  /agent"));
     press(&mut app, "\x7f\x7f\x7f\x7f\x7fQq\x7f");
     assert!(!app.quit, "q is typed, not obeyed");
     let rows = screen(&mut app, 120, 40);
     assert_eq!(
         (rows[38].split("   ").next(), rows[39].as_str()),
-        (Some("  2 of 147 shown"), "  /Q"),
+        (Some("  2 of 148 shown"), "  /Q"),
         "whatever the case"
     );
     press(&mut app, "zzz");
     let rows = screen(&mut app, 120, 40);
-    assert!(rows[2..37].iter().all(|row| row.is_empty()) && rows[38].starts_with("  0 of 147 shown"), "{rows:#?}");
+    assert!(rows[2..37].iter().all(|row| row.is_empty()) && rows[38].starts_with("  0 of 148 shown"), "{rows:#?}");
     press(&mut app, "\x1b");
     assert!(screen(&mut app, 120, 40)[0].starts_with("  Inbox 9"));
 }
@@ -2276,7 +2277,8 @@ fn trashing_in_an_account_with_no_trash_asks_to_make_one_and_then_trashes() {
 
 /// Nothing else on the list says mail can be written or the agent asked,
 /// so its hint line names both at 80 columns; `A` only where an `[agent]`
-/// table sets one up, since without one the key only says so.
+/// table sets one up, since without one the key only says so. Compose
+/// names `^g`, which opens the menu from a field where `A` is a letter.
 #[test]
 fn the_hint_lines_name_writing_and_the_agent_only_when_one_is_set_up() {
     let hint = |app: &mut App| screen(app, 80, 24)[23].trim().to_string();
@@ -2291,9 +2293,14 @@ fn the_hint_lines_name_writing_and_the_agent_only_when_one_is_set_up() {
     assert_eq!(hint(&mut reader), "r reply · e archive · n b next, previous · a files · Esc back");
 
     let mut compose = after("c");
-    assert_eq!(hint(&mut compose), "Tab next field · Enter edit · A agent · ^s send · Esc close");
+    assert_eq!(hint(&mut compose), "Tab next field · Enter edit · ^g agent · ^s send · Esc close");
+    // From names the most keys, and its line still fits.
+    compose.key(Key::BackTab);
+    let on_from = "Tab next field · h l identity · Enter edit · ^g agent · ^s send · Esc close";
+    assert_eq!(hint(&mut compose), on_from);
+    assert!(on_from.chars().count() + 2 <= 80, "with the margin it is within 80 columns");
     compose.set_up(fx::identities(), false);
-    assert_eq!(hint(&mut compose), "Tab next field · Enter edit · ^s send · Esc close");
+    assert_eq!(hint(&mut compose), "Tab next field · h l identity · Enter edit · ^s send · Esc close");
 
     // The links panel, over a message in the reader and over an event in
     // the calendar.

@@ -36,5 +36,5 @@
     :q                                                quit from the list; back elsewhere                                
     :qa                                               quit                                                              
                                                                                                                         
-  147 keys and commands · lines 40-73 of 73                                                 sending in 6s · 1 not sent  
+  148 keys and commands · lines 40-73 of 73                                                 sending in 6s · 1 not sent  
   type to filter · ^d ^u scroll · Esc back                                                                              

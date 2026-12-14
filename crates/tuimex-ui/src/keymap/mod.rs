@@ -225,6 +225,7 @@ pub const KEYMAP: &[Table] = &[
             b("compose.identity-arrows", "Left Right", "as h and l", ""),
             b("compose.editor", "Enter", "edit body in $EDITOR", "edit"),
             b("compose.attach", "^a", "attach a file", "attach"),
+            b("compose.agent", "^g", "agent menu, any field", "agent"),
             b("compose.summary", "^s", "send summary", "send"),
             b("compose.save", "^d", "save the draft", "save draft"),
             b("compose.close", "Esc", "close; keep or discard", "close"),

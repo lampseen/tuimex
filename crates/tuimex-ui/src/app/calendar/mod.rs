@@ -553,7 +553,7 @@ impl App {
             "global.undo" => self.calendar_undo(false),
             "global.agent" if matches!(self.cal.panel, Panel::Links(_)) => self.event_link_agent(),
             "global.agent" if self.agent => self.say(say::err("A: nothing here for the agent")),
-            "global.agent" => self.agent_menu(),
+            "global.agent" => self.agent_menu("global.agent"),
             "global.redraw" => self.redraw = true,
             _ => {}
         }

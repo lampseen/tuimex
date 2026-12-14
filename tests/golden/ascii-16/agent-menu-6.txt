@@ -1,0 +1,5 @@
+    Subject  Thursday's review                                                                                          
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+  E ^g: no agent is set up - add an [agent] table to the config                                                         

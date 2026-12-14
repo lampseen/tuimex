@@ -1,0 +1,10 @@
+    Subject  Thursday's review                                                                                          
+                                                                                                                        
+                                                                                                                        
+  Agent                                                                                                                 
+    r   write a reply                                                                                                   
+    w   write from a few words                                                                                          
+    t   tidy what I wrote                                                                                               
+                                                                                                                        
+  nothing is sent until you pick                                                                                        
+  Esc cancel                                                                                                            

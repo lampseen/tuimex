@@ -228,6 +228,7 @@ const KEYMAP = {
     'compose: `h` and `l`, or Left and Right, choose the identity while From is focused. The proposal did not say.',
     'the list has no key for sync; `:sync` does it. `r` stays reply.',
     'nothing leaves the machine on `A` alone: it opens a menu, and the pick sends (ADR-031).',
+    'compose: `^g` opens the agent\'s menu from every field. `A` and `:` are letters in To, Cc, Bcc and Subject, so they reach it only from From and the text; compose\'s hint line names `^g`, which is true wherever the cursor is.',
     'the calendar is a place and not a section: `gc` or F2 opens it and `gm` or F1 returns, each side keeping where it was (ADR-054). The first row of every screen names both places by their function keys and marks the one in view.',
     'calendar: `d` deletes, as it trashes in mail, so no key removes in one place and does something else in the other. The views have no letters: Tab and S-Tab step through them and 1, 2 and 3 pick one, as the digits pick a section in mail.',
     'calendar: a key mail already uses does the same thing here or nothing. `/` finds and `n` `N` step through matches; `J` `K` step through events as they step through the list from the reader; `o` lists links, the meeting\'s first, and Enter opens one; `i` answers; `zo` `zc` unfold and fold; `gt` `gT` step through accounts; `c` makes a new one of what the place holds. `e` is archive and `m` is read, so neither is bound: `E` edits.',
@@ -366,6 +367,7 @@ const KEYMAP = {
       { id: 'compose.identity-arrows', keys: 'Left Right', does: 'as h and l' },
       { id: 'compose.editor', keys: 'Enter', does: 'edit body in $EDITOR', hint: 'edit' },
       { id: 'compose.attach', keys: '^a', does: 'attach a file', hint: 'attach' },
+      { id: 'compose.agent', keys: '^g', does: 'agent menu, any field', hint: 'agent' },
       { id: 'compose.summary', keys: '^s', does: 'send summary', hint: 'send' },
       { id: 'compose.save', keys: '^d', does: 'save the draft', hint: 'save draft' },
       { id: 'compose.close', keys: 'Esc', does: 'close; keep or discard', hint: 'close' },
@@ -932,7 +934,7 @@ const SAY = {
   agentAbsent: `{err|E not a command: :agent}${then('no [agent] table in the config')}`,
   agentTakes: `{err|E :agent: it takes reply, write, tidy, summary or link}`,
   agentWriteEmpty: `{err|E :agent write: say what to write}${then(':agent write <what to say>')}`,
-  agentKeyAbsent: `{err|E A: no agent is set up}${then('add an [agent] table to the config')}`,
+  agentKeyAbsent: (key = 'A') => `{err|E ${key}: no agent is set up}${then('add an [agent] table to the config')}`,
   agentUnsent: '{dim|nothing is sent until you pick}',
 
   // Before the first frame, and while a body or an answer is on its way.
@@ -1864,7 +1866,7 @@ function composeScreen(width, height, o = {}) {
   ].map((row) => fit(row, width));
   const body = draftBody(o.body || draft.body, Math.min(LAYOUT.measure, width - LAYOUT.indent - LAYOUT.margin));
   return frame(width, height, head, body, null, statusRow(width, o.left != null ? o.left : '{dim|draft saved 13:58}', o.right),
-    o.command || hint(['Tab', 'next field'], ...(focused === 'From' ? ['compose.identity'] : []), 'compose.editor', ...(o.agent === false ? [] : ['global.agent']), 'compose.summary', 'compose.close'), ['mail', false]);
+    o.command || hint(['Tab', 'next field'], ...(focused === 'From' ? ['compose.identity'] : []), 'compose.editor', ...(o.agent === false ? [] : ['compose.agent']), 'compose.summary', 'compose.close'), ['mail', false]);
 }
 
 // The end of compose, enough for one step of a flow: the subject field, the
@@ -2781,7 +2783,11 @@ function build(mode = {}) {
     { key: 'A', caption: 'In the links list', note: 'About the selected link. The agent reads its address and the message, and opens nothing.',
       rows: linkStrip([...bankLinks, ...agentMenu('agent.link')], '', picking, SAY.agentUnsent) },
     { key: 'A', caption: 'No agent set up', note: 'With no [agent] table the key says what is missing, and nothing leaves.',
-      rows: strip({ rows: first5(), selected: 3, left: at(INBOX, 3), command: said(SAY.agentKeyAbsent) }) },
+      rows: strip({ rows: first5(), selected: 3, left: at(INBOX, 3), command: said(SAY.agentKeyAbsent()) }) },
+    { key: '^g', caption: 'In compose, from any field', note: 'The same menu as A opens there, from To, Cc, Bcc and Subject too, where A and : are letters. w then asks for the words on the command line.',
+      rows: composeStrip({ draft: OWN_NEW, body: [''], left: SAY.agentUnsent, command: picking, panel: agentMenu('agent.reply', 'agent.write', 'agent.tidy') }) },
+    { key: '^g', caption: 'In compose, no agent set up', note: 'The chord says what is missing, as A does, and compose\'s hint line does not name it.',
+      rows: composeStrip({ draft: OWN_NEW, body: [''], command: said(SAY.agentKeyAbsent('^g')) }) },
   ]);
 
   flow('agent-completion', ':agent, completing', [

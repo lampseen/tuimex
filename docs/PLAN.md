@@ -565,8 +565,8 @@ copy · `e d s m M r R f` as in the list · `q Esc` back, cursor kept.
 **Compose:** `Tab S-Tab` between fields · `h l` or `Left Right` the
 identity, on From · `Enter` on the body opens
 `$EDITOR` (TUI suspended, restored after) · `^a` attach (path with
-completion) · `^s` send summary · `^d` save draft · `Esc` asks: keep the
-draft or discard.
+completion) · `^s` send summary · `^d` save draft · `^g` the agent's
+menu, from any field · `Esc` asks: keep the draft or discard.
 
 **Calendar**, after `gc` or `F2` (ADR-054), as the design delivered it: `h l`
 previous, next day · `j k` a week in the month's grid, else an event ·

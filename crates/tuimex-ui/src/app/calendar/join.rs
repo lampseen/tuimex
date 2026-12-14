@@ -65,7 +65,7 @@ impl App {
     pub(in crate::app) fn event_link_asked(&mut self, n: usize) {
         let Some((event, _, look)) = self.event_link(n) else { return };
         if !self.agent {
-            return self.agent_menu();
+            return self.agent_menu("global.agent");
         }
         let serial = self.ask(Action::AgentEventLink(event.clone(), n), Vec::new());
         (self.cal.panel, self.cal.advised) = (Panel::Links(n - 1), Advised::asking(serial));

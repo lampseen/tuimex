@@ -965,7 +965,7 @@ impl App {
             ("global.section", n) if n < tabs => self.switch(n),
             ("global.section", n) => self.say(say::err(format!("section {}: there are {tabs}", n + 1))),
             ("global.undo", _) => self.undo(),
-            ("global.agent", _) => self.agent_menu(),
+            ("global.agent", _) => self.agent_menu("global.agent"),
             ("global.redraw", _) => self.redraw = true,
             ("global.calendar", _) => self.calendar_open(None),
             ("list.move", 0) => self.selected = (at + 1).min(last),

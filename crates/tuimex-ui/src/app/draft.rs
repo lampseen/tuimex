@@ -294,6 +294,7 @@ impl App {
             }
             Some(("compose.editor", _)) => c.focus = FIELDS[(at + 1) % FIELDS.len()],
             Some(("compose.attach", _)) => c.stage = Stage::Attach(Prompt::default()),
+            Some(("compose.agent", _)) => self.agent_menu("compose.agent"),
             Some(("compose.summary", _)) => self.summary(c),
             Some(("compose.save", _)) => {
                 self.save_draft(c);
@@ -318,7 +319,7 @@ impl App {
                     match binding.id {
                         "global.command" => self.mode = Mode::Command(Editor::default()),
                         "global.help" => self.mode = Mode::Help(String::new(), 0),
-                        "global.agent" => self.agent_menu(),
+                        "global.agent" => self.agent_menu("global.agent"),
                         "global.redraw" => self.redraw = true,
                         "global.back" => return self.close(c),
                         "global.undo" => match c.own.take() {
@@ -385,13 +386,16 @@ impl App {
         }
     }
 
-    /// `A`: the menu of what the agent can do here. Opening it sends
-    /// nothing; the pick does (ADR-031).
-    pub(super) fn agent_menu(&mut self) {
+    /// `A`, and `^g` in compose, where `A` is a letter in most fields: the
+    /// menu of what the agent can do here. Opening it sends nothing; the
+    /// pick does (ADR-031). `binding` is the one whose key was pressed,
+    /// which is the key named when there is no agent.
+    pub(super) fn agent_menu(&mut self, binding: &str) {
         if self.agent {
             self.mode = Mode::Agent;
         } else {
-            self.say(say::err("A: no agent is set up").then("add an [agent] table to the config"));
+            let key = keymap::hint(binding).0;
+            self.say(say::err(format!("{key}: no agent is set up")).then("add an [agent] table to the config"));
         }
     }
 

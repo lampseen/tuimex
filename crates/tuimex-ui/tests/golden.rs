@@ -40,7 +40,7 @@ const ASCII_16: &str = "ascii-16";
 /// Every output of mail this test can draw; the calendar's are listed in
 /// `calendar`. `no_output_goes_undrawn` fails when the design has one that
 /// is in neither.
-const DRAWN: [&str; 118] = [
+const DRAWN: [&str; 120] = [
     "places-0",
     "places-1",
     "places-2",
@@ -150,6 +150,8 @@ const DRAWN: [&str; 118] = [
     "agent-menu-2",
     "agent-menu-3",
     "agent-menu-4",
+    "agent-menu-5",
+    "agent-menu-6",
     "list-drafts",
     "help-filtered",
     "list-browser-ask",
@@ -975,6 +977,13 @@ fn writing(name: &str, width: usize, height: usize) -> Option<Vec<Line>> {
         }
         "agent-failed-1" => compose_strip(&mut own(fx::YOURS, false, ":agent tidy\r")),
         "agent-menu-2" => compose_strip_over(&mut own(fx::YOURS, true, "A"), 5),
+        // `r` opens the saved message with the cursor on From; one Tab puts
+        // it in To, where `A` would be a letter.
+        "agent-menu-5" | "agent-menu-6" => {
+            let mail = fx::inbox().into_iter().chain([fx::own_new("")]).collect();
+            let with = name == "agent-menu-5";
+            compose_strip_over(&mut open(mail, minutes(1), with, "\t^g"), if with { 5 } else { 0 })
+        }
         "agent-summary-4" => compose_strip(&mut own(fx::YOURS, true, ":agent summary\r")),
         // The panel is its blank row, its title and the five functions.
         "agent-completion-0" => compose_strip_over(&mut own(fx::YOURS, true, ":agent \t"), 7),
@@ -1294,7 +1303,7 @@ fn browser_copy() {
 
 #[test]
 fn agent_menu() {
-    steps("agent-menu", 5);
+    steps("agent-menu", 7);
 }
 
 #[test]

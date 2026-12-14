@@ -11,6 +11,9 @@
     s                                      summarise the thread                                                         
     l                                      review a link, in links                                                      
                                                                                                                         
+    Compose                                                                                                             
+    ^g                                     agent menu, any field                                                        
+                                                                                                                        
     Commands                                                                                                            
     :agent reply|write|tidy|summary|link   reply, write, tidy, summary or link: hand text to the agent                  
                                                                                                                         
@@ -33,8 +36,5 @@
                                                                                                                         
                                                                                                                         
                                                                                                                         
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-  7 of 147 shown                                                                            sending in 6s - 1 not sent  
+  8 of 148 shown                                                                            sending in 6s - 1 not sent  
   /agent                                                                                                                

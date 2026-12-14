@@ -75,6 +75,8 @@ agent-menu-1	strip	120	8	unicode	truecolor
 agent-menu-2	strip	120	18	unicode	truecolor
 agent-menu-3	strip	120	9	unicode	truecolor
 agent-menu-4	strip	120	8	unicode	truecolor
+agent-menu-5	strip	120	10	unicode	truecolor
+agent-menu-6	strip	120	5	unicode	truecolor
 agent-completion-0	strip	120	20	unicode	truecolor
 agent-completion-1	strip	120	6	unicode	truecolor
 move	screen	120	40	unicode	truecolor

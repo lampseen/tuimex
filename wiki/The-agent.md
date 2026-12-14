@@ -16,7 +16,10 @@ something that runs.
 ## Inside tuimex: `A` and `:agent`
 
 `A` opens a menu of what the agent can do where you are, and sends nothing
-by itself: `nothing is sent until you pick`.
+by itself: `nothing is sent until you pick`. In compose `^g` opens the
+same menu from any field: in To, Cc, Bcc and Subject `A` and `:` are
+letters you are typing, so there `^g` is the only way to it, and compose's
+hint line names `^g agent` for that reason.
 
 | pick | command | does |
 |---|---|---|
@@ -161,8 +164,8 @@ provider. The arguments are held by a test; that the program behaves as
 its help says is not, beyond one run by hand. See
 [What is proven](What-is-proven).
 
-Without an `[agent]` table there is no `:agent` command at all, `A` says
-what is missing, and nothing leaves.
+Without an `[agent]` table there is no `:agent` command at all, `A` and
+`^g` say what is missing, no hint line names either, and nothing leaves.
 
 ## From outside: the subcommands
 

@@ -67,6 +67,8 @@ agent-menu-1	strip	120	8	ascii	16
 agent-menu-2	strip	120	18	ascii	16
 agent-menu-3	strip	120	9	ascii	16
 agent-menu-4	strip	120	8	ascii	16
+agent-menu-5	strip	120	10	ascii	16
+agent-menu-6	strip	120	5	ascii	16
 agent-completion-0	strip	120	20	ascii	16
 agent-completion-1	strip	120	6	ascii	16
 move	screen	120	40	ascii	16

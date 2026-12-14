@@ -64,6 +64,7 @@ The list's action keys work here too.
 | `h` `l` | who it is from, on From; `Left` `Right` do the same |
 | `Enter` | write the text in your editor |
 | `^a` `^s` `^d` | attach a file, the send summary, save the draft |
+| `^g` | what the agent can do, from any field; `A` is a letter in the ones you type into |
 
 ## In the calendar
 

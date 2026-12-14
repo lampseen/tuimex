@@ -170,6 +170,7 @@ table. A sequence such as `gg` waits 500 ms for its second key.
 | `Left Right` | as h and l |
 | `Enter` | edit body in $EDITOR |
 | `^a` | attach a file |
+| `^g` | agent menu, any field |
 | `^s` | send summary |
 | `^d` | save the draft |
 | `Esc` | close; keep or discard |

@@ -727,6 +727,14 @@ table the key says so and offers nothing.
 
 *2026-12-14: a fifth, `:agent summary`, in the reader; see ADR-072.*
 
+*2026-12-14: `^g` opens the menu from any field of compose.* A new
+message opens in To, where `A` and `:` are letters, so the agent could
+not be reached without leaving the field. The chord is compose's alone,
+sends nothing, and is what compose's hint line names. `^g` because `^a`,
+`^s` and `^d` are compose's already, `^w` and `^u` erase, `^l` redraws,
+and `^c`, `^z`, `^q`, `^h`, `^i`, `^j`, `^m` and `^[` belong to the
+terminal; `^b` is tmux's prefix and `^g` is nobody's.
+
 ## ADR-034 — A message that was moved is found again by its Message-ID
 
 After a move or an append the engine asks the target folder which UID holds
