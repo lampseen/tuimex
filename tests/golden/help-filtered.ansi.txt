@@ -2,16 +2,17 @@
 {fg}  {fg b}Help{fg}                                                                                                                  
 {fg}                                                                                                                        
 {fg}    {fg b}Everywhere{fg}                                                                                                          
-{fg}    A                              {dim}what the {fg b u}agent{dim} can do{fg}                                                                
+{fg}    A                                      {dim}what the {fg b u}agent{dim} can do{fg}                                                        
 {fg}                                                                                                                        
 {fg}    {fg b u}Agent{fg b} (after A){fg}                                                                                                     
-{fg}    r                              {dim}write a reply{fg}                                                                        
-{fg}    w                              {dim}write from your words{fg}                                                                
-{fg}    t                              {dim}tidy, in compose{fg}                                                                     
-{fg}    l                              {dim}review a link, in links{fg}                                                              
+{fg}    r                                      {dim}write a reply{fg}                                                                
+{fg}    w                                      {dim}write from your words{fg}                                                        
+{fg}    t                                      {dim}tidy, in compose{fg}                                                             
+{fg}    s                                      {dim}summarise the thread{fg}                                                         
+{fg}    l                                      {dim}review a link, in links{fg}                                                      
 {fg}                                                                                                                        
 {fg}    {fg b}Commands{fg}                                                                                                            
-{fg}    :{fg b u}agent{fg} reply|write|tidy|link   {dim}reply, write, tidy or link: hand text to the {fg b u}agent{fg}                                   
+{fg}    :{fg b u}agent{fg} reply|write|tidy|summary|link   {dim}reply, write, tidy, summary or link: hand text to the {fg b u}agent{fg}                  
 {fg}                                                                                                                        
 {fg}                                                                                                                        
 {fg}                                                                                                                        
@@ -35,6 +36,5 @@
 {fg}                                                                                                                        
 {fg}                                                                                                                        
 {fg}                                                                                                                        
-{fg}                                                                                                                        
-{fg}  {dim}6 of 146 shown{fg}                                                                            sending in 6s{dim} · {err}1 not sent{fg}  
+{fg}  {dim}7 of 147 shown{fg}                                                                            sending in 6s{dim} · {err}1 not sent{fg}  
 {fg}  /agent{bg bg=acc} {fg}                                                                                                               

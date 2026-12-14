@@ -338,7 +338,9 @@ impl App {
             Event::Found { serial, hits, searched } => self.found_event(serial, hits, searched),
             Event::Edited { text } if self.form_is_open() => self.form_edited(text),
             event @ (Event::Edited { .. } | Event::Paths { .. } | Event::Attached { .. } | Event::AgentText { .. }) => {
-                self.compose_event(event);
+                if let Some(event) = self.summary_told(event) {
+                    self.compose_event(event);
+                }
             }
             told => self.reader_told(told),
         }

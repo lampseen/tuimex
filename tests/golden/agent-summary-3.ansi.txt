@@ -1,0 +1,4 @@
+{fg}    {warn}▲ Sender differs from the thread{dim} · earlier messages came from priya@example.org{fg}                                     
+{fg}                                                                                                                        
+{fg}                                                                                            sending in 6s{dim} · {err}1 not sent{fg}  
+{fg}  {err}E :agent summary: the agent command exited with 1{dim} · nothing changed{fg}                                                   

@@ -30,11 +30,11 @@
 {fg}    h l         {dim}identity, on From{fg}                                             r                {dim}write a reply{fg}            
 {fg}    Left Right  {dim}as h and l{fg}                                                    w                {dim}write from your words{fg}    
 {fg}    Enter       {dim}edit body in $EDITOR{fg}                                          t                {dim}tidy, in compose{fg}         
-{fg}    ^a          {dim}attach a file{fg}                                                 l                {dim}review a link, in links{fg}  
-{fg}    ^s          {dim}send summary{fg}                                                                                            
-{fg}    ^d          {dim}save the draft{fg}                                                {fg b}Invitation (after i){fg}                      
-{fg}    Esc         {dim}close; keep or discard{fg}                                        a                {dim}accept{fg}                   
-{fg}                                                                              t                {dim}tentative{fg}                
+{fg}    ^a          {dim}attach a file{fg}                                                 s                {dim}summarise the thread{fg}     
+{fg}    ^s          {dim}send summary{fg}                                                  l                {dim}review a link, in links{fg}  
+{fg}    ^d          {dim}save the draft{fg}                                                                                          
+{fg}    Esc         {dim}close; keep or discard{fg}                                        {fg b}Invitation (after i){fg}                      
+{fg}                                                                              a                {dim}accept{fg}                   
 {fg}                                                                                                                        
-{fg}  {dim}146 keys and commands · lines 1-34 of 72{fg}                                                  sending in 6s{dim} · {err}1 not sent{fg}  
+{fg}  {dim}147 keys and commands · lines 1-34 of 73{fg}                                                  sending in 6s{dim} · {err}1 not sent{fg}  
 {fg}  type {dim}to filter · {fg}^d ^u {dim}scroll · {fg}Esc {dim}back{fg}                                                                              

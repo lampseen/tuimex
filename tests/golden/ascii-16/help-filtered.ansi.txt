@@ -2,16 +2,17 @@
 {default}  {default b}Help{default}                                                                                                                  
 {default}                                                                                                                        
 {default}    {default b}Everywhere{default}                                                                                                          
-{default}    A                              {brightblack}what the {default b u}agent{brightblack} can do{default}                                                                
+{default}    A                                      {brightblack}what the {default b u}agent{brightblack} can do{default}                                                        
 {default}                                                                                                                        
 {default}    {default b u}Agent{default b} (after A){default}                                                                                                     
-{default}    r                              {brightblack}write a reply{default}                                                                        
-{default}    w                              {brightblack}write from your words{default}                                                                
-{default}    t                              {brightblack}tidy, in compose{default}                                                                     
-{default}    l                              {brightblack}review a link, in links{default}                                                              
+{default}    r                                      {brightblack}write a reply{default}                                                                
+{default}    w                                      {brightblack}write from your words{default}                                                        
+{default}    t                                      {brightblack}tidy, in compose{default}                                                             
+{default}    s                                      {brightblack}summarise the thread{default}                                                         
+{default}    l                                      {brightblack}review a link, in links{default}                                                      
 {default}                                                                                                                        
 {default}    {default b}Commands{default}                                                                                                            
-{default}    :{default b u}agent{default} reply|write|tidy|link   {brightblack}reply, write, tidy or link: hand text to the {default b u}agent{default}                                   
+{default}    :{default b u}agent{default} reply|write|tidy|summary|link   {brightblack}reply, write, tidy, summary or link: hand text to the {default b u}agent{default}                  
 {default}                                                                                                                        
 {default}                                                                                                                        
 {default}                                                                                                                        
@@ -35,6 +36,5 @@
 {default}                                                                                                                        
 {default}                                                                                                                        
 {default}                                                                                                                        
-{default}                                                                                                                        
-{default}  {brightblack}6 of 146 shown{default}                                                                            sending in 6s{brightblack} - {red}1 not sent{default}  
+{default}  {brightblack}7 of 147 shown{default}                                                                            sending in 6s{brightblack} - {red}1 not sent{default}  
 {default}  /agent{black bg=magenta} {default}                                                                                                               

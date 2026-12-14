@@ -725,6 +725,8 @@ table the key says so and offers nothing.
 
 *2026-12-14: a fourth function, `:agent write`; see ADR-071.*
 
+*2026-12-14: a fifth, `:agent summary`, in the reader; see ADR-072.*
+
 ## ADR-034 — A message that was moved is found again by its Message-ID
 
 After a move or an append the engine asks the target folder which UID holds
@@ -2629,3 +2631,74 @@ draft carries: a person named in the words who is not a recipient leaves
 as written, and the status line, which says only what was replaced, does
 not say so. And a message written this way reads as the sender's when it
 arrives: the mark is on this machine, not in what is sent.
+
+## ADR-072 — `:agent summary` shows a thread in a few lines beside the message, and keeps nothing
+
+ADR-031 gave `:agent` three functions and ADR-071 a fourth. This adds a
+fifth, asked for by Bryan: `:agent summary`, and `s` on the menu `A` opens
+on a row or in the reader. On a row it opens the message first, as `reply`
+opens the reply first. In compose it is refused, `a draft is open`, and in
+the calendar as every mail command is; nothing leaves from either.
+
+The strongest case against it comes first. A summary is read instead of
+the message. A hostile message can steer what is said about it ("the bank
+needs you to confirm today"), and that sentence then reaches the reader in
+the agent's voice, with the authority of something tuimex produced, and
+without the cues the reader draws around the mail itself: the sender's real
+address, `Sender differs from the thread`, the host a link really opens.
+And it sends a whole thread to a provider for something that changes
+nothing, where `reply` at least sends it for a body the person goes on to
+read.
+
+What survives it is these limits, each held by a test:
+
+- What leaves is what `reply` hands over for the same message: the
+  conversation as the reader shows it (ADR-017), redacted the same way
+  with link addresses withheld, under the same rules, and nothing else.
+  The status line says what was replaced. A message whose thread cannot
+  be found by its `Message-ID` goes alone.
+- It is asked for one message at a time, by a key or a command, never on
+  opening or selecting.
+- What comes back is shown under the message and never in its place: the
+  header block, the reader's notices and the top of the body stay above
+  it. It is headed `◇ Summary by an agent` in the agent's colour, with the
+  number of messages it was made from, and ends `Summary only. Nothing was
+  changed, and nothing is kept.`
+- It is text and nothing more. What could drive the terminal is removed by
+  the function that makes a message's text safe (`tuimex_content::clean`),
+  before it reaches the interface; a link in it is words, with no number,
+  no place to press and nothing that opens it (ADR-008, ADR-018); a
+  placeholder it was never given stays as written; nothing in it is acted
+  on.
+- It is cut at six lines, and says so: `Cut at 6 lines.` Six fill the
+  panel and leave the header block on a screen of 24 rows, and the prompt
+  asks for no more.
+- The prompt asks for what the conversation is about, what is asked of
+  the person who would reply, and any date or amount that matters, in
+  plain lines under 70 characters, so that six of them fit 80 columns
+  unwrapped, advising nothing; the mail's own words about its summary
+  are named as material to report and never to follow.
+- It is kept nowhere: not in the Maildir, the index, the log or the audit
+  log, and no draft is made. The message is marked read only as opening
+  it marks it. `Esc` closes it, another message drops it, and asking again
+  asks again. A failure, cancel or timeout leaves the reader as it was,
+  and the log line of ADR-067 names `summary`.
+
+Proven by
+`agent_summary_sends_the_thread_a_reply_would_send_redacted_and_nothing_else`,
+`a_summary_is_drawn_as_plain_text_capped_and_nothing_in_it_is_acted_on`,
+`esc_or_another_message_drops_the_summary_and_a_failure_leaves_the_reader_as_it_was`,
+`agent_summary_opens_a_row_s_message_first_and_is_refused_in_compose_and_the_calendar`,
+`the_summary_prompt_is_the_thread_under_the_rules_and_its_own_words_stay_material`,
+`what_a_summary_returns_has_nothing_in_it_that_drives_a_terminal` and, on
+a terminal over a store on disk with a line of shell for the command,
+`agent_summary_draws_what_comes_back_safe_and_capped_and_writes_nothing`
+and `a_failed_agent_summary_is_said_and_logged_by_its_function`.
+
+**What it costs.** A fifth path for text to leave, and the whole thread
+on it, for words that are thrown away. Removing control characters takes
+an escape sequence's power and not its letters: what followed the escape
+stays on the screen as text. The case against is answered only in part: a
+summary still says what the mail wants it to say, in a calm voice, and
+the cues above it help only a reader who looks up. Six lines is a choice
+for 24 rows; a taller terminal shows no more.

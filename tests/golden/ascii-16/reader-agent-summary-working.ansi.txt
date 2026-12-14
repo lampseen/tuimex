@@ -1,0 +1,40 @@
+{default}  {default b}F1 Mail{default}   {brightblack}F2 Calendar{default}                                                                                                 
+{default}  {default b}Re: Contract draft v3 for the Halden account{default}                                                    {brightblack}3 of 3 in the thread{default}  
+{default}                                                                                                                        
+{default}    {brightblack}From     {default b}Priya Raman{default} {brightblack}<priya@example.net>{default}                                                                            
+{default}    {brightblack}To       {default}Robin Vale {brightblack}<robin.vale@example.org>{default}                                                                        
+{default}    {brightblack}Date     {default}Mon 23 Nov 2026 11:32                                                                                      
+{default}    {brightblack}Files    {default}halden-bank-details.pdf {brightblack}96 KB{default}                                                                              
+{default}                                                                                                                        
+{default}    {yellow}^ Sender differs from the thread{brightblack} - earlier messages came from priya@example.org{default}                                     
+{default}                                                                                                                        
+{default}    Hi Robin,                                                                                                           
+{default}                                                                                                                        
+{default}    One more change before you sign: our bank details have changed, and the new                                         
+{default}    ones are in the attached PDF. Please use them for the first invoice and                                             
+{default}    confirm today, because the board date has moved up.                                                                 
+{default}                                                                                                                        
+{default}    Priya                                                                                                               
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}    {cyan}% Writing a summary{brightblack} - from the 3 messages of the thread{default}                                                             
+{default}                                                                                                                        
+{default}                                                                      {brightblack}agent saw placeholders for{default} 3 people, 4 addresses  
+{default}  Esc {brightblack}cancel{default}                                                                                                            

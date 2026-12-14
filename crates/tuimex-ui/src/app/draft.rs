@@ -397,12 +397,13 @@ impl App {
 
     /// What the menu offers where it was opened: over the links, a review
     /// of the selected one; in compose, the reply, a body from a few words
-    /// or a tidying of what is written; on a row or a message, the reply.
+    /// or a tidying of what is written; on a row or a message, the reply
+    /// or a summary of the thread.
     pub(super) fn agent_offers(&self) -> &'static [&'static str] {
         match (self.compose.is_some(), self.link_selected()) {
             (true, _) => &["agent.reply", "agent.write", "agent.tidy"],
             (false, Some(_)) => &["agent.link"],
-            (false, None) => &["agent.reply"],
+            (false, None) => &["agent.reply", "agent.summary"],
         }
     }
 
@@ -415,6 +416,7 @@ impl App {
         match (id, self.link_selected()) {
             ("agent.link", Some(n)) => self.agent_command(&format!("link {n}")),
             ("agent.tidy", _) => self.agent_command("tidy"),
+            ("agent.summary", _) => self.agent_command("summary"),
             // The words are still to come, so the pick asks for them.
             ("agent.write", _) => self.mode = Mode::Command(Editor::with("agent write ")),
             _ => self.agent_command("reply"),
@@ -425,7 +427,8 @@ impl App {
     /// say>` (ADR-031, ADR-071): the text is redacted here, so the status
     /// line can say at once what was replaced. A reply asked for with no
     /// draft open starts one, to the message open or under the cursor, and
-    /// a message written from words starts a new one.
+    /// a message written from words starts a new one. `summary` is the
+    /// reader's (ADR-072), and `link` the list of links'.
     pub(super) fn agent_command(&mut self, rest: &str) {
         let (function, guidance) = crate::command::split(rest);
         if !self.agent {
@@ -433,6 +436,12 @@ impl App {
         }
         if function == "write" && guidance.trim().is_empty() {
             return self.say(say::err(":agent write: say what to write").then(":agent write <what to say>"));
+        }
+        if function == "summary" && self.compose.is_some() {
+            return self.say(say::err(":agent summary: a draft is open").then("Esc closes it"));
+        }
+        if function == "summary" {
+            return self.agent_summary();
         }
         let begun = function == "reply" && self.compose.is_none();
         if begun {
@@ -449,7 +458,7 @@ impl App {
                 return self.say(say::err(":agent link: a draft is open").then("Esc closes it"));
             }
             "link" => return self.reader_command("agent", rest),
-            _ => return self.say(say::err(":agent: it takes reply, write, tidy or link")),
+            _ => return self.say(say::err(":agent: it takes reply, write, tidy, summary or link")),
         };
         let Some(mut c) = self.compose.take() else {
             // A reply or a message that could not be started has said why.

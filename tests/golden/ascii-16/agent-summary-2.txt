@@ -1,0 +1,4 @@
+    ^ Sender differs from the thread - earlier messages came from priya@example.org                                     
+                                                                                                                        
+                                                                                            sending in 6s - 1 not sent  
+  r reply - e archive - n b next, previous - a files - A agent - Esc back                                               

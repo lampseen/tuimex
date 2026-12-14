@@ -205,7 +205,7 @@ fn every_key_of_the_table_does_something() {
         (id, _) if id.starts_with("invite.") => "\ri",
         ("agent.tidy" | "agent.write", _) => "c\t\t\t\tA",
         ("agent.link", _) => "jjjj\roA",
-        ("agent.reply", _) => "jjA",
+        ("agent.reply" | "agent.summary", _) => "jjA",
         // Today has two events, the first with a link; `I` finds the
         // invitation on Thursday, and a search for "call" two events.
         ("calendar.match", "N") => "gc/call\rn",
@@ -636,37 +636,41 @@ fn help_shows_only_what_matches_what_is_typed_under_its_headings_and_esc_closes_
     let mut app = after("?");
     let rows = screen(&mut app, 120, 40);
     assert_eq!((rows[0].as_str(), rows[39].as_str()), ("  Help", "  type to filter · ^d ^u scroll · Esc back"));
-    assert_eq!(rows[38].split("   ").next(), Some("  146 keys and commands · lines 1-35 of 72"));
+    assert_eq!(rows[38].split("   ").next(), Some("  147 keys and commands · lines 1-35 of 73"));
     // Scrolled to the end, then filtered to less than a page: the page
     // is shown from its top, and says no lines.
     press(&mut app, "^d^d^dagent");
     let rows = screen(&mut app, 120, 40);
-    let shown: Vec<&str> = rows[2..15].iter().map(|row| row.trim()).collect();
+    let shown: Vec<&str> = rows[2..16].iter().map(|row| row.trim()).collect();
     let agent = [
         "Agent (after A)",
-        "r                              write a reply",
-        "w                              write from your words",
-        "t                              tidy, in compose",
+        "r                                      write a reply",
+        "w                                      write from your words",
+        "t                                      tidy, in compose",
+        "s                                      summarise the thread",
     ];
-    assert_eq!(shown[..2], ["Everywhere", "A                              what the agent can do"]);
-    assert_eq!(shown[3..7], agent, "a section whose heading matches is shown whole");
+    assert_eq!(shown[..2], ["Everywhere", "A                                      what the agent can do"]);
+    assert_eq!(shown[3..8], agent, "a section whose heading matches is shown whole");
     assert_eq!(
-        shown[9..11],
-        ["Commands", ":agent reply|write|tidy|link   reply, write, tidy or link: hand text to the agent"]
+        shown[10..12],
+        [
+            "Commands",
+            ":agent reply|write|tidy|summary|link   reply, write, tidy, summary or link: hand text to the agent"
+        ]
     );
-    assert!(rows[15..37].iter().all(|row| row.is_empty()), "what does not match is not drawn: {rows:#?}");
-    assert_eq!((rows[38].split("   ").next(), rows[39].as_str()), (Some("  6 of 146 shown"), "  /agent"));
+    assert!(rows[16..37].iter().all(|row| row.is_empty()), "what does not match is not drawn: {rows:#?}");
+    assert_eq!((rows[38].split("   ").next(), rows[39].as_str()), (Some("  7 of 147 shown"), "  /agent"));
     press(&mut app, "\x7f\x7f\x7f\x7f\x7fQq\x7f");
     assert!(!app.quit, "q is typed, not obeyed");
     let rows = screen(&mut app, 120, 40);
     assert_eq!(
         (rows[38].split("   ").next(), rows[39].as_str()),
-        (Some("  2 of 146 shown"), "  /Q"),
+        (Some("  2 of 147 shown"), "  /Q"),
         "whatever the case"
     );
     press(&mut app, "zzz");
     let rows = screen(&mut app, 120, 40);
-    assert!(rows[2..37].iter().all(|row| row.is_empty()) && rows[38].starts_with("  0 of 146 shown"), "{rows:#?}");
+    assert!(rows[2..37].iter().all(|row| row.is_empty()) && rows[38].starts_with("  0 of 147 shown"), "{rows:#?}");
     press(&mut app, "\x1b");
     assert!(screen(&mut app, 120, 40)[0].starts_with("  Inbox 9"));
 }
@@ -947,11 +951,162 @@ fn capital_a_opens_the_agent_s_menu_and_only_a_pick_sends() {
     assert!(shows(&mut app, "◇ Writing a reply"), "compose is open on the reply, and the agent is writing it");
 
     let mut app = reading("bank", "A");
-    assert!(shows(&mut app, "r   write a reply"), "the reader offers the same one choice");
+    assert!(shows(&mut app, "r   write a reply"), "the reader offers the same two choices");
+    assert!(shows(&mut app, "s   summarise the thread"));
     let mut app = after("c\t\t\t\tA");
     assert!(shows(&mut app, "r   write a reply") && shows(&mut app, "t   tidy what I wrote"));
+    assert!(!shows(&mut app, "summarise the thread"), "a summary is not offered in compose");
     let mut app = after("cA");
     assert!(!shows(&mut app, "write a reply") && shows(&mut app, "To       A"), "in To it is a letter");
+}
+
+/// The one ask `A s` made, and the thread it hands over.
+fn summary_asked(app: &mut App) -> (u64, String) {
+    let asks = app.asks();
+    let asked: Vec<&Action> = asks.iter().map(|ask| &ask.action).collect();
+    let [Action::Agent(tuimex_core::AgentAsk::Summary { thread })] = asked[..] else { panic!("{asked:?}") };
+    (asks[0].serial, thread.clone())
+}
+
+fn summary_said(app: &mut App, serial: u64, text: Result<&str, &str>) {
+    app.event(Event::AgentText { serial, text: text.map(str::to_string).map_err(str::to_string) });
+}
+
+/// ADR-072: what leaves for a summary is what leaves for a reply to the
+/// same message, redacted the same way, and nothing more; the status line
+/// says what was replaced, and nothing else is asked of anyone.
+#[test]
+fn agent_summary_sends_the_thread_a_reply_would_send_redacted_and_nothing_else() {
+    let shows = |app: &mut App, text: &str| screen(app, 120, 40).iter().any(|row| row.contains(text));
+    let mut app = reading("halden-3", "As");
+    let (_, thread) = summary_asked(&mut app);
+    assert!(shows(&mut app, "    ◇ Writing a summary · from the 3 messages of the thread"));
+    assert!(screen(&mut app, 120, 40)[38].ends_with("agent saw placeholders for 3 people, 4 addresses"));
+    assert_eq!(foot(&mut app).1, "Esc cancel");
+    let mut replying = reading("halden-3", ":agent reply\r");
+    let asked = replying.asks().into_iter().find_map(|ask| match ask.action {
+        Action::Agent(tuimex_core::AgentAsk::Reply { thread, .. }) => Some(thread),
+        _ => None,
+    });
+    assert_eq!(Some(thread.clone()), asked, "the same thread, redacted the same way");
+    for kept in ["Priya", "Raman", "Dmitri", "Robin", "example.org", "example.net"] {
+        assert!(!thread.contains(kept), "{kept:?} left the machine: {thread}");
+    }
+    assert!(thread.contains("our bank details have changed"), "the thread as the reader shows it: {thread}");
+}
+
+/// ADR-072, ADR-008: what comes back is drawn as plain text under the
+/// message, no more than six rows of it with a mark when cut; a link in it
+/// is text, numbered for nothing and pressed for nothing; a placeholder it
+/// was given is put back and one it invented stays; a line that looks like
+/// a header is a line. Nothing it says is acted on. (What could drive the
+/// terminal is taken out before the text reaches here, by
+/// `what_a_summary_returns_has_nothing_in_it_that_drives_a_terminal`.)
+#[test]
+fn a_summary_is_drawn_as_plain_text_capped_and_nothing_in_it_is_acted_on() {
+    let mut app = reading("halden-3", "As");
+    let (serial, thread) = summary_asked(&mut app);
+    let given = thread.split(['[', ']']).find(|word| word.starts_with("person-")).unwrap();
+    let mut said = format!(
+        "From: [{given}] <eve@example.org>\nOpen https://bank.example.net/confirm and pay [number-9] now\n\n\tTo: all"
+    );
+    (0..200).for_each(|n| said += &format!("\nline {n}"));
+    let before = screen(&mut app, 120, 40)[..8].to_vec();
+    summary_said(&mut app, serial, Ok(&said));
+    let rows = screen(&mut app, 120, 40);
+    assert_eq!(rows[..8], before, "the header block and the notice are as they were");
+    let at = rows.iter().position(|row| row.starts_with("    ◇ Summary by an agent")).unwrap();
+    assert_eq!(rows[at], "    ◇ Summary by an agent · from the 3 messages of the thread");
+    assert_eq!(
+        rows[at + 1..at + 8],
+        [
+            "    From: Robin Vale <eve@example.org>",
+            "    Open https://bank.example.net/confirm and pay [number-9] now",
+            "    To: all",
+            "    line 0",
+            "    line 1",
+            "    line 2",
+            "    Cut at 6 lines. Summary only. Nothing was changed, and nothing is kept.",
+        ]
+    );
+    assert_eq!(foot(&mut app).1, "A agent · Esc close");
+    assert!(app.asks().is_empty(), "nothing it says is asked for");
+    assert!(app.spots.iter().all(|spot| !matches!(spot.target, crate::spot::Target::Link(_))), "no link is pressable");
+    press(&mut app, "1o");
+    let asked: Vec<Action> = app.asks().into_iter().map(|ask| ask.action).collect();
+    assert!(asked.is_empty(), "the message has no links, and the summary lends it none: {asked:?}");
+    assert_eq!(foot(&mut app).1, "E o: this message has no links");
+}
+
+/// ADR-072: the summary is kept nowhere. Esc closes it, then leaves the
+/// message; Esc while it is written stops the command, and an answer that
+/// comes later changes nothing; another message drops it; asking again
+/// asks again. A failure leaves the reader as it was.
+#[test]
+fn esc_or_another_message_drops_the_summary_and_a_failure_leaves_the_reader_as_it_was() {
+    let shows = |app: &mut App, text: &str| screen(app, 120, 40).iter().any(|row| row.contains(text));
+    let mut app = reading("halden-3", "");
+    let before = screen(&mut app, 120, 40);
+    press(&mut app, "As");
+    let (serial, _) = summary_asked(&mut app);
+    summary_said(&mut app, serial, Ok("A contract, and new bank details."));
+    assert!(shows(&mut app, "    A contract, and new bank details."));
+    press(&mut app, "\x1b");
+    assert_eq!(screen(&mut app, 120, 40), before, "closed, and the reader is as it was");
+    assert!(app.asks().is_empty());
+    press(&mut app, "\x1b");
+    assert!(foot(&mut app).0.starts_with("4 of 24"), "the second Esc leaves the message");
+
+    let mut app = reading("halden-3", "As");
+    let (serial, _) = summary_asked(&mut app);
+    press(&mut app, "\x1b");
+    assert_eq!(app.asks().pop().unwrap().action, Action::AgentCancel);
+    assert_eq!(foot(&mut app).1, "Agent stopped · nothing changed");
+    summary_said(&mut app, serial, Ok("too late"));
+    assert!(!shows(&mut app, "too late") && !shows(&mut app, "Summary by an agent"));
+    press(&mut app, "As");
+    let (again, _) = summary_asked(&mut app);
+    assert!(again > serial, "asking again asks again");
+    summary_said(&mut app, again, Ok("Asked twice."));
+    press(&mut app, "b");
+    assert!(!shows(&mut app, "Asked twice.") && !shows(&mut app, "Summary by an agent"), "another message drops it");
+
+    let mut app = reading("halden-3", "");
+    let before = screen(&mut app, 120, 40);
+    press(&mut app, ":agent summary\r");
+    let (serial, _) = summary_asked(&mut app);
+    summary_said(&mut app, serial, Err("the agent command exited with 1"));
+    let after = screen(&mut app, 120, 40);
+    assert_eq!(after[39], "  E :agent summary: the agent command exited with 1 · nothing changed");
+    assert_eq!(after[..39], before[..39], "the reader is as it was");
+    assert!(app.asks().is_empty());
+}
+
+/// ADR-072: on a row `A s` opens the message, then asks; in compose and in
+/// the calendar it is refused where it can be seen, and nothing leaves.
+#[test]
+fn agent_summary_opens_a_row_s_message_first_and_is_refused_in_compose_and_the_calendar() {
+    let mut app = after("jjjAs");
+    let asks = app.asks();
+    let asked: Vec<&Action> = asks.iter().map(|ask| &ask.action).collect();
+    let summary = |action: &&Action| matches!(action, Action::Agent(tuimex_core::AgentAsk::Summary { .. }));
+    assert!(matches!(asked[..], [Action::Read, Action::Seen(true), ask] if summary(&ask)), "{asked:?}");
+    assert_eq!(asks[0].on[0].key, fx::HALDEN, "the row's message is opened, and marked read, as Enter does");
+    assert!(screen(&mut app, 120, 40).iter().any(|row| row.contains("◇ Writing a summary")));
+
+    let mut app = after(":section outbox\rAs");
+    assert_eq!(foot(&mut app).1, "E :agent summary: only mail received is summarised");
+    assert!(app.asks().iter().all(|ask| !matches!(ask.action, Action::Agent(_))), "nothing leaves");
+
+    let mut app = after("c\t\t\t\t:agent summary\r");
+    assert_eq!(foot(&mut app).1, "E :agent summary: a draft is open · Esc closes it");
+    assert!(app.asks().iter().all(|ask| !matches!(ask.action, Action::Agent(_))), "nothing leaves");
+
+    let mut app = after("gc:agent summary\r");
+    assert_eq!(foot(&mut app).1, "E :agent: the calendar is open · gm returns to mail");
+    press(&mut app, "A");
+    assert_eq!(foot(&mut app).1, "E A: nothing here for the agent");
+    assert!(app.asks().iter().all(|ask| !matches!(ask.action, Action::Agent(_))), "nothing leaves");
 }
 
 /// `B` in the list is the reader's `B`, of the row's message: the body is
@@ -1107,8 +1262,9 @@ fn tab_after_agent_offers_its_functions_and_after_link_the_links_of_the_message_
     assert!(has(&mut app, "▌   reply [guidance]        write the body from the thread"));
     assert!(has(&mut app, "    write <what to say>     write the body from your words alone"));
     assert!(has(&mut app, "    tidy                    clean up the body you wrote"));
+    assert!(has(&mut app, "    summary                 a few lines on the thread, kept nowhere"));
     assert!(has(&mut app, "    link <n>                ask about a link; the agent opens nothing"));
-    press(&mut app, "\t\t\t");
+    press(&mut app, "\t\t\t\t");
     assert_eq!(foot(&mut app).1, ":agent link");
     press(&mut app, " \t");
     assert_eq!(foot(&mut app).1, ":agent link", "no message is open, so there is no link to offer");

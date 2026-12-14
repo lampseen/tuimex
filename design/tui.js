@@ -304,6 +304,7 @@ const KEYMAP = {
       { id: 'agent.reply', keys: 'r', does: 'write a reply', hint: 'write a reply' },
       { id: 'agent.write', keys: 'w', does: 'write from your words', hint: 'write from a few words' },
       { id: 'agent.tidy', keys: 't', does: 'tidy, in compose', hint: 'tidy what I wrote' },
+      { id: 'agent.summary', keys: 's', does: 'summarise the thread', hint: 'summarise the thread' },
       { id: 'agent.link', keys: 'l', does: 'review a link, in links', hint: 'review this link' },
     ] },
     { mode: 'invite', title: 'Invitation (after i)', keys: [
@@ -404,11 +405,12 @@ const COMMANDS = [
   { name: 'move', args: '<folder>', does: 'move what is selected to a folder' },
   { name: 'section', args: '<name>', does: 'switch to a section by name' },
   { name: 'account', args: '[name]', does: 'show one account only; alone, every account' },
-  { name: 'agent', args: 'reply|write|tidy|link', does: 'reply, write, tidy or link: hand text to the agent',
+  { name: 'agent', args: 'reply|write|tidy|summary|link', does: 'reply, write, tidy, summary or link: hand text to the agent',
     choices: [
       { name: 'reply', args: '[guidance]', does: 'write the body from the thread' },
       { name: 'write', args: '<what to say>', does: 'write the body from your words alone' },
       { name: 'tidy', args: '', does: 'clean up the body you wrote' },
+      { name: 'summary', args: '', does: 'a few lines on the thread, kept nowhere' },
       { name: 'link', args: '<n>', does: 'ask about a link; the agent opens nothing' },
     ] },
   { name: 'compose', args: '[address]', does: 'write a new message' },
@@ -587,6 +589,25 @@ const AGENT_WRITTEN = [
   'Hi Priya,',
   'Could we move Thursday\'s review to Friday at ten? If that time does not suit you, tell me one that does.',
   'Thanks',
+];
+// What `:agent summary` returns for the Halden thread (ADR-072), read from
+// its last message, the one whose sender differs: a few lines of plain
+// text, and in the second a summary that runs past the cap and is cut.
+// Six lines fill the panel and leave the header block, the sender's real
+// address and its notice on a screen of 24 rows.
+const SUMMARY_LINES = 6;
+const AGENT_SUMMARY = [
+  'Priya sent draft v3 of the Halden contract; two points need your decision.',
+  'Halden asks for 45 days instead of 30, with the first invoice at signing.',
+  'Dmitri agrees to 45 days and to being a named support contact.',
+  'The latest message asks you to pay new bank details today, from a PDF.',
+  'A reply is wanted by Wednesday; their board meets on the 27th.',
+];
+const AGENT_SUMMARY_LONG = [
+  ...AGENT_SUMMARY,
+  'The liability cap, the term and schedule B are unchanged.',
+  'Priya is free for a call tomorrow after two.',
+  'The signed PDF must come from an address on your domain.',
 ];
 const AGENT_TIDIED = [
   'Hi Priya,',
@@ -900,13 +921,16 @@ const SAY = {
   agentAsking: `{agent|${G.agent} Asking the agent}${then('it reads the address and the message, and opens nothing')}`,
   agentAdvice: (advice, why) => `{agent|${G.agent} Agent advises ${advice}}${then(why)}`,
   adviceOnly: `{dim|Advice only. The agent did not open the link.}`,
+  agentSummarising: (n) => `{agent|${G.agent} Writing a summary}${then(`from the ${n} messages of the thread`)}`,
+  agentSummary: (n) => `{agent|${G.agent} Summary by an agent}${then(`from the ${n} messages of the thread`)}`,
+  summaryOnly: (cut) => `{dim|${cut ? `Cut at ${SUMMARY_LINES} lines. ` : ''}Summary only. Nothing was changed, and nothing is kept.}`,
   replaced: (what) => `{dim|agent saw placeholders for} ${what}`,
   wrote: `{ok|${G.ok}} Reply written${then('u to undo')}`,
   wroteMessage: `{ok|${G.ok}} Message written${then('u to undo')}`,
   tidied: (n) => `{ok|${G.ok}} Tidied ${n} paragraphs${then('u for your own text')}`,
   agentFailed: (fn, why) => `{err|E :agent ${fn}: ${why}}${then('nothing changed')}`,
   agentAbsent: `{err|E not a command: :agent}${then('no [agent] table in the config')}`,
-  agentTakes: `{err|E :agent: it takes reply, write, tidy or link}`,
+  agentTakes: `{err|E :agent: it takes reply, write, tidy, summary or link}`,
   agentWriteEmpty: `{err|E :agent write: say what to write}${then(':agent write <what to say>')}`,
   agentKeyAbsent: `{err|E A: no agent is set up}${then('add an [agent] table to the config')}`,
   agentUnsent: '{dim|nothing is sent until you pick}',
@@ -2699,6 +2723,35 @@ function build(mode = {}) {
     { key: ':agent write', caption: 'No words', note: 'With nothing to write from it says what it takes, and nothing leaves.',
       rows: composeStrip({ draft: OWN_NEW, body: [''], command: said(SAY.agentWriteEmpty) }) },
   ]);
+  // `:agent summary` (ADR-072): the thread leaves as it does for a reply,
+  // and what comes back is shown under the message, never in its place:
+  // the header block with the sender's real address and the reader's
+  // notices stay above it. It is marked as an agent's, kept nowhere, and
+  // Esc or leaving the message ends it.
+  const forged = byId('halden-3');
+  const summaryOut = threadOut;
+  const summarising = [[], ...indent([m(SAY.agentSummarising(3))])];
+  const summarised = (lines) => [[], ...indent([
+    m(SAY.agentSummary(3)), ...lines.slice(0, SUMMARY_LINES).map((line) => [run(line)]), m(SAY.summaryOnly(lines.length > SUMMARY_LINES)),
+  ])];
+  const shownSummary = hint('global.agent', 'links.close');
+  const summaryOf = (size, panel, command) => readerScreen({ ...size, msg: forged, where: '3 of 3 in the thread', panel, right: summaryOut, command });
+  screen('reader-agent-summary-working', 'Reader, the agent summarising', 'after A s or :agent summary: the thread has left as for a reply, the status line says what was replaced, and Esc cancels', summaryOf(LAYOUT.default, summarising, waiting));
+  screen('reader-agent-summary', 'Reader, the agent\'s summary', 'a few lines under the message, marked as an agent\'s; the sender\'s real address and the notices stay in sight above it, and nothing in it can be opened', summaryOf(LAYOUT.default, summarised(AGENT_SUMMARY), shownSummary));
+  alsoSmall('reader-agent-summary', 'Reader, the agent\'s summary', summaryOf(small, summarised(AGENT_SUMMARY), shownSummary));
+  screen('reader-agent-summary-cut', 'Reader, a summary cut at the cap', `a summary longer than ${SUMMARY_LINES} lines shows its first ${SUMMARY_LINES} and says it was cut`, summaryOf(LAYOUT.default, summarised(AGENT_SUMMARY_LONG), shownSummary));
+  flow('agent-summary', ':agent summary', [
+    { key: 'A s', caption: 'Asked', note: 'On a row or in the reader; on a row the message opens first. The thread has left, redacted, as for a reply. Esc cancels.',
+      rows: readerStrip(forged, { panel: summarising, right: summaryOut, command: waiting }) },
+    { key: 'text arrives', caption: 'Summary', note: 'Under the message, marked as the agent\'s. Its links are text and its words are acted on by nothing.',
+      rows: readerStrip(forged, { panel: summarised(AGENT_SUMMARY), right: summaryOut, command: shownSummary }) },
+    { key: 'Esc', caption: 'Closed', note: 'The summary is gone and was kept nowhere. Esc again leaves the message; asking again asks again.',
+      rows: readerStrip(forged, { command: readerHint(forged) }) },
+    { key: ':agent summary', caption: 'The command fails', note: 'E, the command, the reason. The reader is as it was.',
+      rows: readerStrip(forged, { command: said(SAY.agentFailed('summary', 'the agent command exited with 1')) }) },
+    { key: ':agent summary', caption: 'In compose', note: 'A summary is of a message being read, not of a draft: compose says so and nothing leaves.',
+      rows: composeStrip({ body: yours, command: said(SAY.draftOpen('agent summary')) }) },
+  ]);
   flow('agent-failed', ':agent failing, or not set up', [
     { key: ':agent tidy', caption: 'The command fails', note: 'E, the command, the reason. Your text is as you left it.',
       rows: composeStrip({ body: yours, right: SAY.replaced('3 people'), command: said(SAY.agentFailed('tidy', 'the agent command exited with 1')) }) },
@@ -2719,10 +2772,10 @@ function build(mode = {}) {
   const agentMenu = (...ids) => panel('Agent', ids.map((id) => [run(BINDING[id].keys.padEnd(4)), run(BINDING[id].hint, 'dim')]));
   const picking = hint(['Esc', 'cancel']);
   flow('agent-menu', 'A, the agent\'s menu', [
-    { key: 'A', caption: 'On a row', note: 'r opens compose on a reply to the selected message and asks the agent for it, as :agent reply typed here does. Nothing has left yet.',
-      rows: strip({ rows: first5(), selected: 1, left: SAY.agentUnsent, command: picking, panel: agentMenu('agent.reply') }) },
-    { key: 'A', caption: 'In the reader', note: 'The same one choice, for the message being read.',
-      rows: readerStrip(byId('halden-1'), { left: SAY.agentUnsent, command: picking, panel: agentMenu('agent.reply') }) },
+    { key: 'A', caption: 'On a row', note: 'r opens compose on a reply to the selected message and asks the agent for it, as :agent reply typed here does; s opens the message and asks for a summary of its thread. Nothing has left yet.',
+      rows: strip({ rows: first5(), selected: 1, left: SAY.agentUnsent, command: picking, panel: agentMenu('agent.reply', 'agent.summary') }) },
+    { key: 'A', caption: 'In the reader', note: 'The same two choices, for the message being read.',
+      rows: readerStrip(byId('halden-1'), { left: SAY.agentUnsent, command: picking, panel: agentMenu('agent.reply', 'agent.summary') }) },
     { key: 'A', caption: 'In compose', note: 'Write the reply from the thread, write the body from a few words of yours, or tidy what is already written.',
       rows: composeStrip({ body: yours, left: SAY.agentUnsent, command: picking, panel: agentMenu('agent.reply', 'agent.write', 'agent.tidy') }) },
     { key: 'A', caption: 'In the links list', note: 'About the selected link. The agent reads its address and the message, and opens nothing.',

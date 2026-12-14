@@ -1,0 +1,40 @@
+  F1 Mail   F2 Calendar                                                                                                 
+  Re: Contract draft v3 for the Halden account                                                    3 of 3 in the thread  
+                                                                                                                        
+    From     Priya Raman <priya@example.net>                                                                            
+    To       Robin Vale <robin.vale@example.org>                                                                        
+    Date     Mon 23 Nov 2026 11:32                                                                                      
+    Files    halden-bank-details.pdf 96 KB                                                                              
+                                                                                                                        
+    ^ Sender differs from the thread - earlier messages came from priya@example.org                                     
+                                                                                                                        
+    Hi Robin,                                                                                                           
+                                                                                                                        
+    One more change before you sign: our bank details have changed, and the new                                         
+    ones are in the attached PDF. Please use them for the first invoice and                                             
+    confirm today, because the board date has moved up.                                                                 
+                                                                                                                        
+    Priya                                                                                                               
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+    % Summary by an agent - from the 3 messages of the thread                                                           
+    Priya sent draft v3 of the Halden contract; two points need your decision.                                          
+    Halden asks for 45 days instead of 30, with the first invoice at signing.                                           
+    Dmitri agrees to 45 days and to being a named support contact.                                                      
+    The latest message asks you to pay new bank details today, from a PDF.                                              
+    A reply is wanted by Wednesday; their board meets on the 27th.                                                      
+    The liability cap, the term and schedule B are unchanged.                                                           
+    Cut at 6 lines. Summary only. Nothing was changed, and nothing is kept.                                             
+                                                                                                                        
+                                                                      agent saw placeholders for 3 people, 4 addresses  
+  A agent - Esc close                                                                                                   

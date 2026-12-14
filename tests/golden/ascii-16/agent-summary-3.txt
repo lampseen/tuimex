@@ -1,0 +1,4 @@
+    ^ Sender differs from the thread - earlier messages came from priya@example.org                                     
+                                                                                                                        
+                                                                                            sending in 6s - 1 not sent  
+  E :agent summary: the agent command exited with 1 - nothing changed                                                   

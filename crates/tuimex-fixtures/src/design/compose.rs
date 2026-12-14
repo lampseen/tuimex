@@ -1,6 +1,6 @@
 //! What the design's compose screens are drawn from: `ACCOUNTS` as the
 //! identities mail can be from, `DRAFTS[0]` whole, `OWN_REPLY`, `OWN_NEW`,
-//! and the texts its `:agent` screens show.
+//! and the texts its `:agent` screens show, the reader's summary among them.
 
 use tuimex_core::{AccountId, Identity, Listed};
 
@@ -63,6 +63,19 @@ pub const WRITE_ASKED: &str = "ask Priya to move Thursday's review to Friday at 
 /// `AGENT_WRITTEN`: what `:agent write` returns for `WRITE_ASKED`.
 pub const AGENT_WRITTEN: &str = "Hi Priya,\n\nCould we move Thursday's review to Friday at ten? If that time does \
 not suit you, tell me one that does.\n\nThanks";
+
+/// `AGENT_SUMMARY`: what `:agent summary` returns for the Halden thread.
+pub const AGENT_SUMMARY: &str = "Priya sent draft v3 of the Halden contract; two points need your decision.
+Halden asks for 45 days instead of 30, with the first invoice at signing.
+Dmitri agrees to 45 days and to being a named support contact.
+The latest message asks you to pay new bank details today, from a PDF.
+A reply is wanted by Wednesday; their board meets on the 27th.";
+
+/// `AGENT_SUMMARY_LONG`, less `AGENT_SUMMARY`: what a summary that runs
+/// past the cap goes on with.
+pub const AGENT_SUMMARY_MORE: &str = "The liability cap, the term and schedule B are unchanged.
+Priya is free for a call tomorrow after two.
+The signed PDF must come from an address on your domain.";
 
 /// `yours`: what the user wrote before `:agent tidy`.
 pub const YOURS: &str = "Hi Priya,\n\n45 days is ok i think so long as the 1st invoice goes at signing\n\n\

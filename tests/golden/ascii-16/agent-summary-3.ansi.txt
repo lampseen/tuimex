@@ -1,0 +1,4 @@
+{default}    {yellow}^ Sender differs from the thread{brightblack} - earlier messages came from priya@example.org{default}                                     
+{default}                                                                                                                        
+{default}                                                                                            sending in 6s{brightblack} - {red}1 not sent{default}  
+{default}  {red}E :agent summary: the agent command exited with 1{brightblack} - nothing changed{default}                                                   

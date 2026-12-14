@@ -1,0 +1,12 @@
+    ▲ Sender differs from the thread · earlier messages came from priya@example.org                                     
+                                                                                                                        
+    ◇ Summary by an agent · from the 3 messages of the thread                                                           
+    Priya sent draft v3 of the Halden contract; two points need your decision.                                          
+    Halden asks for 45 days instead of 30, with the first invoice at signing.                                           
+    Dmitri agrees to 45 days and to being a named support contact.                                                      
+    The latest message asks you to pay new bank details today, from a PDF.                                              
+    A reply is wanted by Wednesday; their board meets on the 27th.                                                      
+    Summary only. Nothing was changed, and nothing is kept.                                                             
+                                                                                                                        
+                                                                      agent saw placeholders for 3 people, 4 addresses  
+  A agent · Esc close                                                                                                   

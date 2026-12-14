@@ -1,0 +1,40 @@
+{fg}  {fg b}F1 Mail{fg}   {dim}F2 Calendar{fg}                                                                                                 
+{fg}  {fg b}Re: Contract draft v3 for the Halden account{fg}                                                    {dim}3 of 3 in the thread{fg}  
+{fg}                                                                                                                        
+{fg}    {dim}From     {fg b}Priya Raman{fg} {dim}<priya@example.net>{fg}                                                                            
+{fg}    {dim}To       {fg}Robin Vale {dim}<robin.vale@example.org>{fg}                                                                        
+{fg}    {dim}Date     {fg}Mon 23 Nov 2026 11:32                                                                                      
+{fg}    {dim}Files    {fg}halden-bank-details.pdf {dim}96 KB{fg}                                                                              
+{fg}                                                                                                                        
+{fg}    {warn}▲ Sender differs from the thread{dim} · earlier messages came from priya@example.org{fg}                                     
+{fg}                                                                                                                        
+{fg}    Hi Robin,                                                                                                           
+{fg}                                                                                                                        
+{fg}    One more change before you sign: our bank details have changed, and the new                                         
+{fg}    ones are in the attached PDF. Please use them for the first invoice and                                             
+{fg}    confirm today, because the board date has moved up.                                                                 
+{fg}                                                                                                                        
+{fg}    Priya                                                                                                               
+{fg}                                                                                                                        
+{fg}                                                                                                                        
+{fg}                                                                                                                        
+{fg}                                                                                                                        
+{fg}                                                                                                                        
+{fg}                                                                                                                        
+{fg}                                                                                                                        
+{fg}                                                                                                                        
+{fg}                                                                                                                        
+{fg}                                                                                                                        
+{fg}                                                                                                                        
+{fg}                                                                                                                        
+{fg}    {agent}◇ Summary by an agent{dim} · from the 3 messages of the thread{fg}                                                           
+{fg}    Priya sent draft v3 of the Halden contract; two points need your decision.                                          
+{fg}    Halden asks for 45 days instead of 30, with the first invoice at signing.                                           
+{fg}    Dmitri agrees to 45 days and to being a named support contact.                                                      
+{fg}    The latest message asks you to pay new bank details today, from a PDF.                                              
+{fg}    A reply is wanted by Wednesday; their board meets on the 27th.                                                      
+{fg}    The liability cap, the term and schedule B are unchanged.                                                           
+{fg}    {dim}Cut at 6 lines. Summary only. Nothing was changed, and nothing is kept.{fg}                                             
+{fg}                                                                                                                        
+{fg}                                                                      {dim}agent saw placeholders for{fg} 3 people, 4 addresses  
+{fg}  A {dim}agent · {fg}Esc {dim}close{fg}                                                                                                   

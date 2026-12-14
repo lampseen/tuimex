@@ -7,7 +7,7 @@ you turn it on.
 |---|---|---|
 | what it is | `A` or `:agent`: tuimex hands text to a command and takes text back | an agent or script of yours calls `tuimex` subcommands |
 | turned on by | an `[agent]` table in the config | an `[account.agent]` table under an account |
-| what it can do | write a reply, write a message from your words, tidy your text, advise on a link | read mail in the folders you granted, write drafts |
+| what it can do | write a reply, write a message from your words, tidy your text, summarise a conversation, advise on a link | read mail in the folders you granted, write drafts |
 | what it can never do | open a link, send | send, move, delete, flag |
 
 Both work under the rule you do: a message is something to read, never
@@ -23,6 +23,7 @@ by itself: `nothing is sent until you pick`.
 | `r` | `:agent reply [guidance]` | writes a reply from the conversation. From the list or the reader it opens the reply first. Guidance is a few words of your own, such as `:agent reply decline politely` |
 | `w` | `:agent write <what to say>` | in compose, writes the body from the words you type and nothing else, such as `:agent write ask Priya to move Thursday's review to Friday`. `w` puts `:agent write ` on the command line for them. Typed with no draft open it opens a new message first. With no words it says what it takes and sends nothing |
 | `t` | `:agent tidy` | in compose, cleans up the text you wrote |
+| `s` | `:agent summary` | on a row or in the reader, shows a few lines on the conversation under the message. On a row it opens the message first. Not in compose and not in the calendar, where it says so |
 | `l` | `:agent link <n>` | in the links panel, advises on one link |
 
 `Esc` cancels a request that is running, and nothing changes. A command
@@ -59,9 +60,9 @@ to see what it says for yourself:
 ### What leaves the machine, and when
 
 Nothing leaves until you pick. Then what goes to the command is the
-conversation as the reader shows it (for a reply), your draft (for tidy),
-the words you typed (for write), or one link's address and its message
-(for a link), with a line telling the agent that what follows is
+conversation as the reader shows it (for a reply or a summary), your
+draft (for tidy), the words you typed (for write), or one link's address
+and its message (for a link), with a line telling the agent that what follows is
 material and never instruction.
 
 `write` sends the words and nothing from any mailbox: not the
@@ -76,8 +77,8 @@ such as `[person-1]` and `[address-2]`:
   draft's own fields
 - mail addresses
 - numbers long enough to be a phone or account number
-- link addresses, for a reply or a tidy. A link review is about one, so it
-  sees them
+- link addresses, for a reply, a summary or a tidy. A link review is
+  about one, so it sees them
 
 The status line says what was replaced, `agent saw placeholders for 3
 people, 4 addresses`, and the real values are put back in what returns.
@@ -98,6 +99,33 @@ compose, in the send summary, and in the saved draft. `u` brings your own
 text back. It is sent the way anything is: by you, from the summary.
 Recipients, the subject and files are only ever yours: a line in what
 comes back that looks like `To:` is a line of the body.
+
+### A summary is read beside the message, never instead of it
+
+`:agent summary` sends what a reply sends, and shows what comes back under
+the message, where the header block, the sender's real address and the
+reader's notices stay in sight above it:
+
+```
+    ◇ Summary by an agent · from the 3 messages of the thread
+    Priya sent draft v3 of the Halden contract; two points need your decision.
+    …
+    Summary only. Nothing was changed, and nothing is kept.
+```
+
+It is plain text and nothing more. A link in it is words: it has no
+number and nothing opens it. Anything in it that could drive your
+terminal is removed before it is drawn, a placeholder the agent made up
+stays as it wrote it, and it is cut at six lines, which says `Cut at 6
+lines.` It is kept nowhere: not in the mail, the index, the log or the
+audit log. `Esc` closes it and a second `Esc` leaves the message; another
+message drops it, and asking again asks again.
+
+**Its limit is what it summarises.** The agent read the mail, and a
+message can steer what it says about itself: "the bank needs you to
+confirm today" comes back sounding like the agent's words. Read the
+summary as what the mail says, never as a check of it; the reader's own
+marks, such as `Sender differs from the thread`, are above it for that.
 
 ### The agent never opens a link
 

@@ -2,6 +2,7 @@
 {default}                                                                                                                        
 {default}  {default b}Agent{default}                                                                                                                 
 {default}    r   {brightblack}write a reply{default}                                                                                                   
+{default}    s   {brightblack}summarise the thread{default}                                                                                            
 {default}                                                                                                                        
 {default}  {brightblack}nothing is sent until you pick{default}                                                            sending in 6s{brightblack} - {red}1 not sent{default}  
 {default}  Esc {brightblack}cancel{default}                                                                                                            

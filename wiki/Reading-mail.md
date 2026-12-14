@@ -70,6 +70,7 @@ the list with the cursor where it was.
 | `a` | its files: see [Attachments](Attachments) |
 | `B` | the sealed copy in your browser |
 | `e` `d` `s` `m` `M` `r` `R` `f` | as in the list |
+| `A` `s` | with an agent set up, a few lines on the conversation under the message, kept nowhere: see [The agent](The-agent#a-summary-is-read-beside-the-message-never-instead-of-it) |
 
 Mail is read as text. An HTML message becomes its words: headings,
 paragraphs, lists, quotes, and a table as its rows. A link is its text

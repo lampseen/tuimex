@@ -139,6 +139,7 @@ pub const KEYMAP: &[Table] = &[
             b("agent.reply", "r", "write a reply", "write a reply"),
             b("agent.write", "w", "write from your words", "write from a few words"),
             b("agent.tidy", "t", "tidy, in compose", "tidy what I wrote"),
+            b("agent.summary", "s", "summarise the thread", "summarise the thread"),
             b("agent.link", "l", "review a link, in links", "review this link"),
         ],
     },

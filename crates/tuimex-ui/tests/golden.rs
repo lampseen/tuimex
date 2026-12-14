@@ -40,7 +40,7 @@ const ASCII_16: &str = "ascii-16";
 /// Every output of mail this test can draw; the calendar's are listed in
 /// `calendar`. `no_output_goes_undrawn` fails when the design has one that
 /// is in neither.
-const DRAWN: [&str; 109] = [
+const DRAWN: [&str; 118] = [
     "places-0",
     "places-1",
     "places-2",
@@ -115,6 +115,15 @@ const DRAWN: [&str; 109] = [
     "agent-link-0",
     "agent-link-1",
     "agent-link-2",
+    "reader-agent-summary-working",
+    "reader-agent-summary",
+    "reader-agent-summary-80-ascii",
+    "reader-agent-summary-cut",
+    "agent-summary-0",
+    "agent-summary-1",
+    "agent-summary-2",
+    "agent-summary-3",
+    "agent-summary-4",
     "list-preview-focus",
     "list-wide",
     "list-wide-preview-focus",
@@ -507,14 +516,15 @@ fn usual_mail() -> Vec<Listed> {
     fx::inbox().into_iter().chain(fx::outbox()).collect()
 }
 
-/// Types `keys`: a return is Enter, a tab Tab, `^x` the chord and `⌥x`
-/// Alt with `x`.
+/// Types `keys`: a return is Enter, a tab Tab, an escape Esc, `^x` the
+/// chord and `⌥x` Alt with `x`.
 fn press(app: &mut App, keys: &str) {
     let mut chars = keys.chars();
     while let Some(c) = chars.next() {
         app.key(match c {
             '\r' => Key::Enter,
             '\t' => Key::Tab,
+            '\x1b' => Key::Esc,
             '^' => Key::Ctrl(chars.next().unwrap()),
             '⌥' => Key::Alt(chars.next().unwrap()),
             other => Key::Char(other),
@@ -597,6 +607,21 @@ fn reading(name: &str, width: usize, height: usize) -> Option<Vec<Line>> {
     let notice = |mut app: App| app.lines(120, 40)[3..3 + height].to_vec();
     let link_strip = |mut app: App| app.lines(120, 40)[40 - height..].to_vec();
     let asking = "o:agent link 1\r";
+    // The Halden thread's last message, the one whose sender differs, with
+    // `A s` pressed and what the agent says, if anything yet, told.
+    let summarised = |keys: &str, said: Option<Result<String, &str>>| {
+        let (mut app, mut fake) = (app(usual_mail()), fx::Fake::default());
+        read(&mut app, &mut fake, "halden-3");
+        press(&mut app, "As");
+        let asked =
+            app.asks().into_iter().find(|ask| matches!(ask.action, Action::Agent(_))).expect("the agent is asked");
+        if let Some(said) = said {
+            app.event(Event::AgentText { serial: asked.serial, text: said.map_err(str::to_string) });
+        }
+        press(&mut app, keys);
+        app
+    };
+    let summary = || Some(Ok(fx::AGENT_SUMMARY.to_string()));
     Some(match name.strip_suffix("-80-ascii").unwrap_or(name) {
         "reader-plain" => opened("halden-1", "", 0).lines(width, height),
         "reader-html" => opened("newsletter", "", 0).lines(width, height),
@@ -615,7 +640,18 @@ fn reading(name: &str, width: usize, height: usize) -> Option<Vec<Line>> {
         "agent-link-0" => link_strip(opened("bank", "o1", 0)),
         "agent-link-1" => link_strip(opened("bank", "o1A", 1)),
         "agent-link-2" => link_strip(opened("bank", "o1A", 2)),
-        "agent-menu-1" => reader_strip(opened("halden-1", "A", 0), 1, 3),
+        "agent-menu-1" => reader_strip(opened("halden-1", "A", 0), 1, 4),
+        "reader-agent-summary-working" => summarised("", None).lines(width, height),
+        "reader-agent-summary" => summarised("", summary()).lines(width, height),
+        "reader-agent-summary-cut" => {
+            let long = format!("{}\n{}", fx::AGENT_SUMMARY, fx::AGENT_SUMMARY_MORE);
+            summarised("", Some(Ok(long))).lines(width, height)
+        }
+        "agent-summary-0" => reader_strip(summarised("", None), 1, 2),
+        // The blank row, the heading, five lines and the line under them.
+        "agent-summary-1" => reader_strip(summarised("", summary()), 1, 8),
+        "agent-summary-2" => reader_strip(summarised("\x1b", summary()), 1, 0),
+        "agent-summary-3" => reader_strip(summarised("", Some(Err("the agent command exited with 1"))), 1, 0),
         "agent-menu-3" => link_strip(opened("bank", "oA", 0)),
         "reader-notices-0" => notice(opened("halden-1", "", 0)),
         "reader-notices-1" => notice(opened("vault", "", 0)),
@@ -939,8 +975,9 @@ fn writing(name: &str, width: usize, height: usize) -> Option<Vec<Line>> {
         }
         "agent-failed-1" => compose_strip(&mut own(fx::YOURS, false, ":agent tidy\r")),
         "agent-menu-2" => compose_strip_over(&mut own(fx::YOURS, true, "A"), 5),
-        // The panel is its blank row, its title and the four functions.
-        "agent-completion-0" => compose_strip_over(&mut own(fx::YOURS, true, ":agent \t"), 6),
+        "agent-summary-4" => compose_strip(&mut own(fx::YOURS, true, ":agent summary\r")),
+        // The panel is its blank row, its title and the five functions.
+        "agent-completion-0" => compose_strip_over(&mut own(fx::YOURS, true, ":agent \t"), 7),
         _ => return reading(name, width, height),
     })
 }
@@ -1258,6 +1295,15 @@ fn browser_copy() {
 #[test]
 fn agent_menu() {
     steps("agent-menu", 5);
+}
+
+#[test]
+fn agent_summary() {
+    both("reader-agent-summary-working");
+    both("reader-agent-summary");
+    check(DEFAULT, "reader-agent-summary-80-ascii");
+    both("reader-agent-summary-cut");
+    steps("agent-summary", 5);
 }
 
 #[test]

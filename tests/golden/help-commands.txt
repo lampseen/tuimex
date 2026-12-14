@@ -10,7 +10,7 @@
     :move <folder>                                    move what is selected to a folder                                 
     :section <name>                                   switch to a section by name                                       
     :account [name]                                   show one account only; alone, every account                       
-    :agent reply|write|tidy|link                      reply, write, tidy or link: hand text to the agent                
+    :agent reply|write|tidy|summary|link              reply, write, tidy, summary or link: hand text to the agent       
     :compose [address]                                write a new message                                               
     :reply                                            reply to the sender                                               
     :replyall                                         reply to everyone                                                 
@@ -36,5 +36,5 @@
     :q                                                quit from the list; back elsewhere                                
     :qa                                               quit                                                              
                                                                                                                         
-  146 keys and commands · lines 39-72 of 72                                                 sending in 6s · 1 not sent  
+  147 keys and commands · lines 40-73 of 73                                                 sending in 6s · 1 not sent  
   type to filter · ^d ^u scroll · Esc back                                                                              
