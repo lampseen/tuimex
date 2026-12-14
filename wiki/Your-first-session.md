@@ -79,6 +79,24 @@ seconds in which `u` still stops it.
 
 When the Inbox section says `Nothing here.`, you are finished.
 
+## Writing, and asking the agent
+
+`c` writes a new message, and `r` replies to the one under the cursor.
+Compose opens on the fields: From, To, Cc, Bcc, Subject. `Tab` goes from
+one to the next, and on the text `Enter` opens your editor; when the
+editor exits, tuimex comes back around what you wrote. `^s` shows the
+send summary, and `y` sends. [Writing and sending](Writing-and-sending)
+has the rest.
+
+With an `[agent]` table in the config, `A` opens a menu of what the agent
+can do where you are: on a row or in the reader, `r` writes the reply.
+Nothing is sent until you pick. Without the table, `A` says no agent is
+set up. [The agent](The-agent) says how to set one up and what leaves the
+machine.
+
+When nothing else is on it, the command line names a few keys for what is
+selected: `c write` among them, and `A agent` when there is an agent.
+
 ---
 
 [Reading mail](Reading-mail) · [Writing and sending](Writing-and-sending) ·

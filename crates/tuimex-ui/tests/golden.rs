@@ -350,6 +350,8 @@ fn draw(name: &str, width: usize, rows: usize) -> Option<Vec<Line>> {
         panel: Vec::new(),
         top: 0,
         now: fx::NOW,
+        // As a config with an `[agent]` table sets it up.
+        agent: true,
     };
     let on =
         |rows: &[Row], i: usize, marks: &[MessageId]| list::position(i + 1, rows.len(), list::target(&rows[i], marks));
@@ -874,7 +876,7 @@ fn writing(name: &str, width: usize, height: usize) -> Option<Vec<Line>> {
     Some(match name {
         "compose" => {
             let mail = usual_mail().into_iter().chain([fx::agent_draft()]).collect();
-            let mut app = open(mail, minutes(-22), false, "");
+            let mut app = open(mail, minutes(-22), true, "");
             app.key(Key::Ctrl('d'));
             press(&mut app, "\t\t\t\t\t\t");
             app.lines(width, height)

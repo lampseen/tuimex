@@ -5,4 +5,4 @@
 {fg}    {link}personal{fg}   {fg b}Fernway Weekly{fg}          This week: winter routes, a gear swap and one trail closure            {dim} 10:15{fg}    
 {fg}                                                                                                                        
 {fg}  {dim}3 of 24 ·{fg} 1 message                                                                       sending in 6s{dim} · {err}1 not sent{fg}  
-{fg}  Enter {dim}open · {fg}e {dim}archive · {fg}d {dim}trash · {fg}r {dim}reply · {fg}? {dim}help{fg}                                                                   
+{fg}  Enter {dim}open · {fg}e {dim}archive · {fg}d {dim}trash · {fg}r {dim}reply · {fg}c {dim}write · {fg}A {dim}agent · {fg}? {dim}help{fg}                                               

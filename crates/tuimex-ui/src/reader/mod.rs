@@ -279,6 +279,8 @@ pub struct Reader<'a> {
     pub right: Line,
     /// What the command line holds; the hint for the message when idle.
     pub command: Option<Line>,
+    /// Whether the config has an `[agent]` table, so the hint names `A`.
+    pub agent: bool,
 }
 
 /// What `screen` drew beside the lines: where the body starts, how far it
@@ -303,7 +305,10 @@ fn numbers(row: usize, line: &[Span], width: usize) -> Vec<Spot> {
     spots.filter(|spot| spot.cols.end <= width).collect()
 }
 
+/// At most three of what this message has, so the line fits 80 cells; two
+/// when `A agent` takes its place.
 fn reader_hint(o: &Reader) -> Line {
+    let most = if o.agent { 2 } else { 3 };
     let mut extra = Vec::new();
     let has = |f: fn(&Body) -> bool| o.body.is_some_and(f);
     let files = o.body.map_or(&o.msg.attachments, |b| &b.attachments);
@@ -314,10 +319,11 @@ fn reader_hint(o: &Reader) -> Line {
         ("reader.links", has(|b| !b.links.is_empty())),
         ("reader.browser", has(|b| !b.blocked_remote.is_empty())),
     ] {
-        if on && extra.len() < 3 {
+        if on && extra.len() < most {
             extra.push(keymap::hint(id));
         }
     }
+    extra.extend(o.agent.then(|| keymap::hint("global.agent")));
     hint(
         &[vec![keymap::hint("list.reply"), keymap::hint("list.archive")], extra, vec![keymap::hint("global.back")]]
             .concat(),

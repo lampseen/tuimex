@@ -37,4 +37,4 @@
 {fg}                                                                                                                        
 {fg}                                                                                                                        
 {fg}  {dim}lines 1-28 of 30{fg}                                                                          sending in 6s{dim} · {err}1 not sent{fg}  
-{fg}  r {dim}reply · {fg}e {dim}archive · {fg}o {dim}links · {fg}B {dim}browser copy · {fg}Esc {dim}back{fg}                                                             
+{fg}  r {dim}reply · {fg}e {dim}archive · {fg}o {dim}links · {fg}B {dim}browser copy · {fg}A {dim}agent · {fg}Esc {dim}back{fg}                                                   

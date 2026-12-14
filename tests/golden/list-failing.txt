@@ -37,4 +37,4 @@
                                                                                                                         
                                                                                                                         
   2 of 24 · thread of 5                                                work offline · retry in 16s · last synced 12:41  
-  Enter open · zo unfold · e archive · r reply · ? help                                                                 
+  Enter open · zo unfold · e archive · r reply · c write · A agent · ? help                                             

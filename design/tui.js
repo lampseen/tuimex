@@ -1602,17 +1602,21 @@ function previewPane(item, width, height, o = {}) {
   return { rows, lines: `{dim|lines ${top + 1}-${Math.min(body.length, top + room)} of ${body.length}}` };
 }
 
+// `c write` and `A agent` come after what acts on the row and before the
+// way back and help. `A agent` is named only where an `[agent]` table sets
+// one up (`o.agent`, true unless false); without one the key only says so.
 function listHint(item, o) {
+  const writing = ['list.compose', ...(o.agent === false ? [] : ['global.agent'])];
   if (o.waiting) return hint('global.back');
   if (o.marks && o.marks.length) return hint('list.archive', 'list.trash', 'list.move-to', ['Esc', 'clear marks'], 'global.help');
   if (!item) return o.search != null ? hint('global.back') : hint('list.compose', 'global.help');
   if (item.state === 'failed') return hint(['Enter', 'edit and resend'], 'list.trash', 'global.help');
   if (item.state === 'held') return hint(['u', 'back to Drafts'], 'global.help');
-  if (o.search != null) return hint('list.open', 'list.archive', 'list.reply', 'global.back', 'global.help');
+  if (o.search != null) return hint('list.open', 'list.archive', 'list.reply', ...writing, 'global.back', 'global.help');
   if (item.msg.origin) return hint(['Enter', 'edit'], 'list.trash', 'global.help');
-  if (item.fold === 'folded') return hint('list.open', 'list.unfold', 'list.archive', 'list.reply', 'global.help');
-  if (item.fold === 'open' || item.reply) return hint('list.open', 'list.fold', 'list.archive', 'list.reply', 'global.help');
-  return hint('list.open', 'list.archive', 'list.trash', 'list.reply', 'global.help');
+  if (item.fold === 'folded') return hint('list.open', 'list.unfold', 'list.archive', 'list.reply', ...writing, 'global.help');
+  if (item.fold === 'open' || item.reply) return hint('list.open', 'list.fold', 'list.archive', 'list.reply', ...writing, 'global.help');
+  return hint('list.open', 'list.archive', 'list.trash', 'list.reply', ...writing, 'global.help');
 }
 
 // The preview's width beside the list.
@@ -1627,7 +1631,7 @@ function previewPlace(width, height, preview) {
 
 // o: { width, height, section, rows, selected, marks, needle, matches,
 //      preview, focus, top, arriving, stale, narrowed, accounts, search,
-//      waiting, counts, empty, groups, panel, left, right, command }
+//      waiting, counts, empty, groups, panel, left, right, command, agent }
 function listScreen(o) {
   const { width } = o;
   const height = o.height - 1;
@@ -1700,17 +1704,19 @@ function strip(o) {
 
 // ------------------------------------------------------------------- reader
 
-function readerHint(msg) {
+// At most three of what this message has, so the line fits 80 cells; two
+// when `A agent` takes its place.
+function readerHint(msg, agent = true) {
   const extra = [];
   if (msg.invite) extra.push('reader.invite');
   if (msg.thread) extra.push('reader.thread');
   if (msg.attachments) extra.push('reader.attachments');
   if (msg.links) extra.push('reader.links');
   if (msg.remote) extra.push('reader.browser');
-  return hint('list.reply', 'list.archive', ...extra.slice(0, 3), 'global.back');
+  return hint('list.reply', 'list.archive', ...extra.slice(0, agent ? 2 : 3), ...(agent ? ['global.agent'] : []), 'global.back');
 }
 
-// o: { width, height, msg, where, between, top, panel, left, right, command }
+// o: { width, height, msg, where, between, top, panel, left, right, command, agent }
 function readerScreen(o) {
   const { width, msg } = o;
   const height = o.height - 1;
@@ -1724,7 +1730,7 @@ function readerScreen(o) {
   const last = Math.min(body.length, top + room);
   const scroll = body.length <= room ? '' : `{dim|lines ${top + 1}-${last} of ${body.length}}`;
   return frame(width, o.height, head, body.slice(top, last), o.panel,
-    statusRow(width, o.left != null ? o.left : scroll, o.right), o.command || readerHint(msg), ['mail']);
+    statusRow(width, o.left != null ? o.left : scroll, o.right), o.command || readerHint(msg, o.agent !== false), ['mail']);
 }
 
 // What a yes to the B question would load: a message's remote images and
@@ -1755,7 +1761,8 @@ function linkEntries(links) {
     return row;
   });
 }
-const linksHint = () => hint('links.number', 'links.choose', 'global.agent', 'links.close');
+// `A agent` only where an `[agent]` table sets one up, as on every hint line.
+const linksHint = (agent = true) => hint('links.number', 'links.choose', ...(agent ? ['global.agent'] : []), 'links.close');
 
 function fileEntries(msg) {
   const nameWidth = Math.max(...msg.attachments.map((a) => a.name.length)) + 3;
@@ -1799,7 +1806,7 @@ function draftBody(body, measure) {
   return rows;
 }
 
-// o: { draft, focused, notice, body, left, right, command }; with none of
+// o: { draft, focused, notice, body, left, right, command, agent }; with none of
 // them, the agent's saved draft with From focused.
 function composeScreen(width, height, o = {}) {
   const draft = o.draft || DRAFTS[0];
@@ -1816,7 +1823,7 @@ function composeScreen(width, height, o = {}) {
   ].map((row) => fit(row, width));
   const body = draftBody(o.body || draft.body, Math.min(LAYOUT.measure, width - LAYOUT.indent - LAYOUT.margin));
   return frame(width, height, head, body, null, statusRow(width, o.left != null ? o.left : '{dim|draft saved 13:58}', o.right),
-    o.command || hint(['Tab', 'next field'], ...(focused === 'From' ? ['compose.identity'] : []), 'compose.editor', 'global.agent', 'compose.summary', 'compose.close'), ['mail', false]);
+    o.command || hint(['Tab', 'next field'], ...(focused === 'From' ? ['compose.identity'] : []), 'compose.editor', ...(o.agent === false ? [] : ['global.agent']), 'compose.summary', 'compose.close'), ['mail', false]);
 }
 
 // The end of compose, enough for one step of a flow: the subject field, the

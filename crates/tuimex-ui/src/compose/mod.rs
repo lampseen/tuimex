@@ -111,6 +111,8 @@ pub struct View<'a> {
     /// What the command line holds, when it is not the hint.
     pub command: Option<Line>,
     pub panel: Vec<Line>,
+    /// Whether the config has an `[agent]` table, so the hint names `A`.
+    pub agent: bool,
 }
 
 impl Compose {
@@ -275,7 +277,9 @@ impl Compose {
         // The keys that choose who it is from are letters in a field that
         // is typed into, so they are named only on From.
         let identity = (self.focus == Field::From).then_some("compose.identity");
-        let ids = identity.into_iter().chain(["compose.editor", "global.agent", "compose.summary", "compose.close"]);
+        let agent = view.agent.then_some("global.agent");
+        let ids =
+            identity.into_iter().chain(["compose.editor"]).chain(agent).chain(["compose.summary", "compose.close"]);
         let keys: Vec<_> = [("Tab", "next field")].into_iter().chain(ids.map(keymap::hint)).collect();
         let hint = || list::hint(&keys);
         let status = list::status_row(width, &left, &right);

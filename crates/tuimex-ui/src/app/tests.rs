@@ -131,7 +131,7 @@ fn the_screen_is_the_list_with_the_cursor_on_its_first_row() {
     assert!(rows[22].starts_with("    From     Imani Castell <imani@example.org>"), "the preview: {}", rows[22]);
     assert!(rows[38].starts_with("  1 of 24 · 1 message "), "{}", rows[38]);
     assert!(rows[38].ends_with("sending in 6s · 1 not sent"), "{}", rows[38]);
-    assert_eq!(rows[39], "  Enter open · e archive · d trash · r reply · ? help");
+    assert_eq!(rows[39], "  Enter open · e archive · d trash · r reply · c write · A agent · ? help");
 }
 
 /// A frame drawn over another, as after a resize or a change of mode,
@@ -389,7 +389,7 @@ fn slash_finds_among_the_rows_here_as_it_is_typed_in_the_query_grammar() {
     assert_eq!(said("n"), "E n: no filter · / to find");
     assert_eq!(
         foot(&mut after("/\r")).1,
-        "Enter open · e archive · d trash · r reply · ? help",
+        "Enter open · e archive · d trash · r reply · c write · A agent · ? help",
         "nothing typed asks nothing"
     );
     assert_eq!(foot(&mut after("/nov library^w")).1, "/nov");
@@ -409,8 +409,12 @@ fn the_command_line_completes_edits_and_remembers() {
     assert_eq!(said(":move Old mail^w^w"), ":move");
     assert_eq!(said(":move Sent^u"), ":");
     assert_eq!(said(":ab\x7f"), ":a");
-    assert_eq!(said(":\x7f"), "Enter open · e archive · d trash · r reply · ? help", "Backspace on nothing leaves");
-    assert_eq!(said(":trash\x1b"), "Enter open · e archive · d trash · r reply · ? help");
+    assert_eq!(
+        said(":\x7f"),
+        "Enter open · e archive · d trash · r reply · c write · A agent · ? help",
+        "Backspace on nothing leaves"
+    );
+    assert_eq!(said(":trash\x1b"), "Enter open · e archive · d trash · r reply · c write · A agent · ? help");
 
     let mut app = after(":sync\r:section Flagged\r:");
     app.key(Key::Up);
@@ -539,7 +543,10 @@ fn a_confirm_takes_y_or_enter_and_any_other_key_cancels_and_is_dropped() {
     press(&mut app, "e");
     assert_eq!(
         foot(&mut app),
-        ("3 of 24 · 1 message".into(), "Enter open · e archive · d trash · r reply · ? help".into())
+        (
+            "3 of 24 · 1 message".into(),
+            "Enter open · e archive · d trash · r reply · c write · A agent · ? help".into()
+        )
     );
     assert!(app.asks().is_empty(), "the e that cancelled archived nothing");
 
@@ -574,7 +581,7 @@ fn messages_lists_what_was_said_newest_first_and_esc_closes_it() {
     assert!(rows[35].contains("E not a command"), "j and k scroll, and stop at the last entry: {}", rows[35]);
     press(&mut app, "\x1b");
     assert!(!app.quit);
-    assert_eq!(foot(&mut app).1, "Enter open · e archive · d trash · r reply · ? help");
+    assert_eq!(foot(&mut app).1, "Enter open · e archive · d trash · r reply · c write · A agent · ? help");
 }
 
 #[test]
@@ -1072,7 +1079,7 @@ fn without_an_agent_capital_a_says_what_is_missing_and_nothing_leaves() {
     let mut app = reading("bank", "");
     app.set_up(fx::identities(), false);
     press(&mut app, "o");
-    assert_eq!(foot(&mut app).1, "1-9 open · j k Enter choose · A agent · Esc close");
+    assert_eq!(foot(&mut app).1, "1-9 open · j k Enter choose · Esc close");
     press(&mut app, "A");
     assert_eq!(foot(&mut app).1, "E A: no agent is set up · add an [agent] table to the config");
     assert!(app.asks().is_empty());
@@ -1883,7 +1890,10 @@ fn enter_on_a_filter_searches_all_mail_and_esc_returns_with_the_cursor_kept() {
     asked.into_iter().flat_map(|ask| fake.ask(ask)).for_each(|event| app.event(event));
     assert_eq!(
         foot(&mut app),
-        ("1 of 6 · 1 message".into(), "Enter open · e archive · r reply · Esc back · ? help".into())
+        (
+            "1 of 6 · 1 message".into(),
+            "Enter open · e archive · r reply · c write · A agent · Esc back · ? help".into()
+        )
     );
     press(&mut app, "N");
     assert_eq!(foot(&mut app).0, "6 of 6 · 1 message", "N goes round the results");
@@ -2098,4 +2108,35 @@ fn trashing_in_an_account_with_no_trash_asks_to_make_one_and_then_trashes() {
     assert_eq!(foot(&mut app).1, "✓ Trashed 1 message · u to undo");
     press(&mut app, "u");
     assert_eq!(on(&mut app), first, "and u brings it back as from any Trash");
+}
+
+/// Nothing else on the list says mail can be written or the agent asked,
+/// so its hint line names both at 80 columns; `A` only where an `[agent]`
+/// table sets one up, since without one the key only says so.
+#[test]
+fn the_hint_lines_name_writing_and_the_agent_only_when_one_is_set_up() {
+    let hint = |app: &mut App| screen(app, 80, 24)[23].trim().to_string();
+    let mut list = app();
+    assert_eq!(hint(&mut list), "Enter open · e archive · d trash · r reply · c write · A agent · ? help");
+    list.set_up(fx::identities(), false);
+    assert_eq!(hint(&mut list), "Enter open · e archive · d trash · r reply · c write · ? help");
+
+    let mut reader = reading("halden-3", "");
+    assert_eq!(hint(&mut reader), "r reply · e archive · n b next, previous · a files · A agent · Esc back");
+    reader.set_up(fx::identities(), false);
+    assert_eq!(hint(&mut reader), "r reply · e archive · n b next, previous · a files · Esc back");
+
+    let mut compose = after("c");
+    assert_eq!(hint(&mut compose), "Tab next field · Enter edit · A agent · ^s send · Esc close");
+    compose.set_up(fx::identities(), false);
+    assert_eq!(hint(&mut compose), "Tab next field · Enter edit · ^s send · Esc close");
+
+    // The links panel, over a message in the reader and over an event in
+    // the calendar.
+    for mut panel in [reading("bank", "o"), after("gclll\rjo")] {
+        assert!(screen(&mut panel, 120, 40).iter().any(|row| row.trim() == "Links"), "the panel is open");
+        assert_eq!(foot(&mut panel).1, "1-9 open · j k Enter choose · A agent · Esc close");
+        panel.set_up(fx::identities(), false);
+        assert_eq!(foot(&mut panel).1, "1-9 open · j k Enter choose · Esc close");
+    }
 }

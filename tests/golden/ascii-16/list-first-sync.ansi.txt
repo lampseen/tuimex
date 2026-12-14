@@ -37,4 +37,4 @@
 {default}                                                                                                                        
 {default}                                                                                                                        
 {default}  {brightblack}1 of 17 -{default} 1 message                                                                 work first sync{brightblack} - 1,240 of 3,812{default}  
-{default}  Enter {brightblack}open - {default}e {brightblack}archive - {default}d {brightblack}trash - {default}r {brightblack}reply - {default}? {brightblack}help{default}                                                                   
+{default}  Enter {brightblack}open - {default}e {brightblack}archive - {default}d {brightblack}trash - {default}r {brightblack}reply - {default}c {brightblack}write - {default}A {brightblack}agent - {default}? {brightblack}help{default}                                               

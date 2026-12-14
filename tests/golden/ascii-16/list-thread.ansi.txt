@@ -37,4 +37,4 @@
 {default}                                                                                                                        
 {default}                                                                                                                        
 {default}  {brightblack}6 of 28 -{default} 1 message of the thread                                                         sending in 6s{brightblack} - {red}1 not sent{default}  
-{default}  Enter {brightblack}open - {default}zc {brightblack}fold - {default}e {brightblack}archive - {default}r {brightblack}reply - {default}? {brightblack}help{default}                                                                   
+{default}  Enter {brightblack}open - {default}zc {brightblack}fold - {default}e {brightblack}archive - {default}r {brightblack}reply - {default}c {brightblack}write - {default}A {brightblack}agent - {default}? {brightblack}help{default}                                               

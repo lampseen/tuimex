@@ -434,7 +434,8 @@ impl App {
                 let (entries, from) = window(reader::links(body), *at);
                 let spots = list::panel_spots(entries.len(), width, |i| Target::Link(from + i));
                 let opens = vec![run("opens", Tok::Dim), run(format!(" {}", url.unwrap_or_default()), Tok::Fg)];
-                let hint = keys(&["links.number", "links.choose", "global.agent", "links.close"]);
+                let agent: &[&str] = if self.agent { &["global.agent"] } else { &[] };
+                let hint = keys(&[&["links.number", "links.choose"], agent, &["links.close"]].concat());
                 (list::panel("Links", entries, Some(at - from), width), spots, Some(opens), Some(hint), Vec::new())
             }
             (Panel::Files(at), _) => {
@@ -491,6 +492,7 @@ impl App {
                 left: agent.or_else(|| self.prompt_left()).or(left),
                 right,
                 command: command.or(hint),
+                agent: self.agent,
             },
             width,
             height,

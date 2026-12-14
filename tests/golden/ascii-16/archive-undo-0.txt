@@ -5,4 +5,4 @@
     personal   Fernway Weekly          This week: winter routes, a gear swap and one trail closure             10:15    
                                                                                                                         
   3 of 24 - 1 message                                                                       sending in 6s - 1 not sent  
-  Enter open - e archive - d trash - r reply - ? help                                                                   
+  Enter open - e archive - d trash - r reply - c write - A agent - ? help                                               

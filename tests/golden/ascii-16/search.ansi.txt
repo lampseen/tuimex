@@ -37,4 +37,4 @@
 {default}                                                                                                                        
 {default}                                                                                                                        
 {default}  {brightblack}4 of 6 -{default} 1 message                                                                        sending in 6s{brightblack} - {red}1 not sent{default}  
-{default}  Enter {brightblack}open - {default}e {brightblack}archive - {default}r {brightblack}reply - {default}Esc {brightblack}back - {default}? {brightblack}help{default}                                                                  
+{default}  Enter {brightblack}open - {default}e {brightblack}archive - {default}r {brightblack}reply - {default}c {brightblack}write - {default}A {brightblack}agent - {default}Esc {brightblack}back - {default}? {brightblack}help{default}                                              

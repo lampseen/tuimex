@@ -494,6 +494,8 @@ pub struct List<'a> {
     /// top; `top` says what it has to be.
     pub top: usize,
     pub now: Timestamp,
+    /// Whether the config has an `[agent]` table, so the hint names `A`.
+    pub agent: bool,
 }
 
 /// What an empty section says: that, and how fresh it is once there has
@@ -680,7 +682,7 @@ pub fn draw(o: &List, width: usize, height: usize) -> Drawn {
     let back = if split.place == Place::Right { "Alt-h" } else { "Alt-k" };
     let command = o.command.clone().unwrap_or_else(|| match focused {
         true => hint(&[("j k", "scroll"), (back, "list"), keymap::hint("list.open"), keymap::hint("global.help")]),
-        false => list_hint(selected, o.marks, o.search.is_some()),
+        false => list_hint(selected, o.marks, o.search.is_some(), o.agent),
     });
     let left = match (&pane, focused, o.narrowed) {
         (Some(pane), true, _) => {

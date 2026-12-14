@@ -767,6 +767,7 @@ impl App {
             panel,
             top: self.top.saturating_sub(above),
             now: self.mailbox.now,
+            agent: self.agent,
         };
         list.top = list::top(&list, width, height);
         let (top, room) = (list.top + above, list::room(&list, width, height));

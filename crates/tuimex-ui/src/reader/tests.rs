@@ -309,3 +309,35 @@ fn an_address_wider_than_the_row_is_broken_and_every_other_is_kept_whole() {
     assert_eq!(rows[3], format!("         {},", &long.email[47..]));
     assert_eq!(rows[4], "         P2 <p2@example.net>");
 }
+
+/// Beside `A agent` the hint names two of what a message has, so it fits
+/// 80 cells; without an agent, three.
+#[test]
+fn with_an_agent_the_hint_keeps_two_of_what_the_message_has() {
+    let mail = tuimex_fixtures::design::inbox();
+    let msg = mail.iter().find(|m| m.envelope.id.key == "bank").unwrap();
+    let mut body = body(&[("https://example.com/", "example.com")]);
+    body.blocked_remote = vec!["images.example.net".into()];
+    let hint = |agent| {
+        let o = super::Reader {
+            msg,
+            body: Some(&body),
+            check: None,
+            me: &[],
+            account: Tok::Fg,
+            place: (1, 3),
+            top: 0,
+            panel: Vec::new(),
+            panel_spots: Vec::new(),
+            left: None,
+            right: Line::new(),
+            command: None,
+            agent,
+        };
+        text(super::screen(&o, 80, 24).lines.last().unwrap()).trim_end().to_string()
+    };
+    let with = hint(true);
+    assert_eq!(with, "  r reply · e archive · n b next, previous · o links · A agent · Esc back");
+    assert!(with.chars().count() <= 80);
+    assert_eq!(hint(false), "  r reply · e archive · n b next, previous · o links · B browser copy · Esc back");
+}

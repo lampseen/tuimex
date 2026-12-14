@@ -37,4 +37,4 @@
 {fg}    Priya                                                                                                               
 {fg}                                                                                                                        
 {fg}  {dim}lines 1-26 of 30{fg}                                                                          sending in 6s{dim} · {err}1 not sent{fg}  
-{fg}  r {dim}reply · {fg}e {dim}archive · {fg}n b {dim}next, previous · {fg}a {dim}files · {fg}Esc {dim}back{fg}                                                         
+{fg}  r {dim}reply · {fg}e {dim}archive · {fg}n b {dim}next, previous · {fg}a {dim}files · {fg}A {dim}agent · {fg}Esc {dim}back{fg}                                               

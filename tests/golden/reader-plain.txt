@@ -37,4 +37,4 @@
     Priya                                                                                                               
                                                                                                                         
   lines 1-26 of 30                                                                          sending in 6s · 1 not sent  
-  r reply · e archive · n b next, previous · a files · Esc back                                                         
+  r reply · e archive · n b next, previous · a files · A agent · Esc back                                               

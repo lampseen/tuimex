@@ -37,4 +37,4 @@
 {fg}                                                                                                                        
 {fg}                                                                                                                        
 {fg}  {dim}4 of 6 ·{fg} 1 message                                                                        sending in 6s{dim} · {err}1 not sent{fg}  
-{fg}  Enter {dim}open · {fg}e {dim}archive · {fg}r {dim}reply · {fg}Esc {dim}back · {fg}? {dim}help{fg}                                                                  
+{fg}  Enter {dim}open · {fg}e {dim}archive · {fg}r {dim}reply · {fg}c {dim}write · {fg}A {dim}agent · {fg}Esc {dim}back · {fg}? {dim}help{fg}                                              

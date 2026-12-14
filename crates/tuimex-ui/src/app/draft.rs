@@ -135,7 +135,8 @@ impl App {
         }
         let command = if matches!(self.mode, Mode::Command(_)) { said } else { asked.or(said) };
         let (identities, left) = (&self.identities, self.agent_unsent());
-        let (lines, spots) = c.draw(&View { identities, left, right: self.alerts(), command, panel }, width, height);
+        let (lines, spots) =
+            c.draw(&View { identities, left, right: self.alerts(), command, panel, agent: self.agent }, width, height);
         self.spots = spots;
         self.answers_at(&lines, answers, width);
         Some(lines)

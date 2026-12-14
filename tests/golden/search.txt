@@ -37,4 +37,4 @@
                                                                                                                         
                                                                                                                         
   4 of 6 · 1 message                                                                        sending in 6s · 1 not sent  
-  Enter open · e archive · r reply · Esc back · ? help                                                                  
+  Enter open · e archive · r reply · c write · A agent · Esc back · ? help                                              

@@ -162,8 +162,12 @@ pub fn hint(entries: &[(&str, &str)]) -> Line {
 
 /// The idle command line: a few keys for what is selected, as the keymap
 /// names them. `search` is whether the rows are what a search found.
-pub fn list_hint(row: Option<&Row>, marks: &[MessageId], search: bool) -> Line {
+/// `c write` and `A agent` come after what acts on the row and before the
+/// way back and help; `A agent` only with `agent`, an `[agent]` table in
+/// the config, since without one the key only says so.
+pub fn list_hint(row: Option<&Row>, marks: &[MessageId], search: bool, agent: bool) -> Line {
     let keys = |ids: &[&str]| ids.iter().map(|id| keymap::hint(id)).collect::<Vec<_>>();
+    let writing = || keys(if agent { &["list.compose", "global.agent"] } else { &["list.compose"] });
     let entries = if !marks.is_empty() {
         [
             keys(&["list.archive", "list.trash", "list.move-to"]),
@@ -179,16 +183,22 @@ pub fn list_hint(row: Option<&Row>, marks: &[MessageId], search: bool) -> Line {
                 [vec![("Enter", "edit and resend")], keys(&["list.trash", "global.help"])].concat()
             }
             Some((Some(Sending::Held { .. }), ..)) => vec![("u", "back to Drafts"), keymap::hint("global.help")],
-            Some(_) if search => keys(&["list.open", "list.archive", "list.reply", "global.back", "global.help"]),
+            Some(_) if search => {
+                [keys(&["list.open", "list.archive", "list.reply"]), writing(), keys(&["global.back", "global.help"])]
+                    .concat()
+            }
             Some(_) if draft => [vec![("Enter", "edit")], keys(&["list.trash", "global.help"])].concat(),
             Some((None, Some(Fold::Folded), _)) => {
-                keys(&["list.open", "list.unfold", "list.archive", "list.reply", "global.help"])
+                [keys(&["list.open", "list.unfold", "list.archive", "list.reply"]), writing(), keys(&["global.help"])]
+                    .concat()
             }
             Some((None, Some(Fold::Open), _) | (None, None, true)) => {
-                keys(&["list.open", "list.fold", "list.archive", "list.reply", "global.help"])
+                [keys(&["list.open", "list.fold", "list.archive", "list.reply"]), writing(), keys(&["global.help"])]
+                    .concat()
             }
             Some((None, None, false)) => {
-                keys(&["list.open", "list.archive", "list.trash", "list.reply", "global.help"])
+                [keys(&["list.open", "list.archive", "list.trash", "list.reply"]), writing(), keys(&["global.help"])]
+                    .concat()
             }
         }
     };

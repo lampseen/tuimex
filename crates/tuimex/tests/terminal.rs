@@ -99,7 +99,7 @@ fn fixtures_opens_the_list_and_the_quit_command_leaves_the_terminal_as_it_was() 
         "Bike rack: still want it?               21 Nov",
         "1 of 24 - 1 message",
         "sending in 6s - 1 not sent",
-        "Enter open - e archive - d trash - r reply - ? help",
+        "Enter open - e archive - d trash - r reply - c write - ? help",
     ] {
         assert!(shown.contains(words), "the list at 80x24 shows {words:?}; the terminal showed {shown:?}");
     }
@@ -462,7 +462,7 @@ fn a_session_asks_the_agent_about_a_link_completes_agent_and_asks_before_picture
         "keys jjjjjj",
         "wait 7 of 24",
         "keys \\r",
-        "wait o links - Esc back",
+        "wait o links - A agent - Esc back",
         "keys o",
         "wait 1-9 open - j k Enter choose - A agent - Esc close",
         "keys A",
@@ -475,7 +475,7 @@ fn a_session_asks_the_agent_about_a_link_completes_agent_and_asks_before_picture
         "wait Advice only. The agent did not open the link.",
         "keys n",
         "gone Agent advises",
-        "wait o links - Esc back",
+        "wait o links - A agent - Esc back",
         "keys :q\\r",
         "wait 7 of 24",
         "keys :agent \\t",
@@ -1060,7 +1060,7 @@ fn the_body_is_written_in_editor_and_the_interface_comes_back_around_it() {
         back.contains("    Written in the editor.\n\n    Second paragraph.\n"),
         "the body is what the editor left: {back:?}"
     );
-    assert!(back.contains("    To\n") && back.contains("Tab next field - Enter edit - A agent"), "{back:?}");
+    assert!(back.contains("    To\n") && back.contains("Tab next field - Enter edit - ^s send"), "{back:?}");
     assert!(
         frames.iter().any(|f| f.contains("Keep this draft?  y keep - n discard - Esc back")),
         "an edit is a change"
