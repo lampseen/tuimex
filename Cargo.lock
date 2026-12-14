@@ -3617,7 +3617,7 @@ dependencies = [
 
 [[package]]
 name = "tuimex"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "anyhow",
  "chrono",
@@ -3644,7 +3644,7 @@ dependencies = [
 
 [[package]]
 name = "tuimex-content"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "ammonia",
  "base64 0.23.1",
@@ -3657,14 +3657,14 @@ dependencies = [
 
 [[package]]
 name = "tuimex-core"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "thiserror 2.0.21",
 ]
 
 [[package]]
 name = "tuimex-engine"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "base64 0.23.1",
  "getrandom 0.4.4",
@@ -3686,7 +3686,7 @@ dependencies = [
 
 [[package]]
 name = "tuimex-fixtures"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "base64 0.23.1",
  "sha2 0.11.3",
@@ -3695,7 +3695,7 @@ dependencies = [
 
 [[package]]
 name = "tuimex-store"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "rusqlite",
  "serde",
@@ -3707,7 +3707,7 @@ dependencies = [
 
 [[package]]
 name = "tuimex-ui"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "ratatui",
  "strsim",
