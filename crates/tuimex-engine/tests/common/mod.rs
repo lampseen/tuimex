@@ -93,7 +93,7 @@ impl Server {
         for cert in CertificateDer::pem_file_iter(&self.ca).expect("TUIMEX_SERVER_CA is a PEM file") {
             roots.add(cert.unwrap()).unwrap();
         }
-        let config = ClientConfig::builder_with_provider(Arc::new(rustls::crypto::ring::default_provider()))
+        let config = ClientConfig::builder_with_provider(Arc::new(rustls::crypto::aws_lc_rs::default_provider()))
             .with_safe_default_protocol_versions()
             .unwrap()
             .with_root_certificates(roots)

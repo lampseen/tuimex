@@ -1,0 +1,5 @@
+# aws-lc is built with OPENSSL_SMALL: the same algorithms, from smaller
+# precomputed tables and without AVX-512 assembly. That is 1.2 MiB of the
+# binary, for speed a mail client's few handshakes never show (ADR-070).
+[env]
+AWS_LC_SYS_SMALL = "1"

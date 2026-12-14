@@ -83,6 +83,8 @@ pullpen has five of.
 
 *2026-11-24: and then ADR-063's; the binary figure is ADR-064's.*
 
+*2026-12-14: the binary figure is ADR-070's.*
+
 ## ADR-005 — The dependency ceiling is a list
 
 The crates tuimex may depend on are the list in PLAN §1. Adding one takes a
@@ -1317,7 +1319,7 @@ The targets are the systems v1 supports on the architectures each is
 sold with: `x86_64-unknown-linux-gnu` on `ubuntu-22.04`,
 `aarch64-unknown-linux-gnu` on `ubuntu-22.04-arm`, and
 `x86_64-apple-darwin` on `macos-latest` and `aarch64-apple-darwin` on
-`macos-latest`. Bundled SQLite and `ring` are C, so every target needs a
+`macos-latest`. Bundled SQLite and `aws-lc` are C, so every target needs a
 C compiler for that target. A runner of the target's own system and
 architecture has one, which is why ARM Linux is built on an ARM image and
 not cross-compiled with a second toolchain and sysroot. The Ubuntu images
@@ -2422,3 +2424,95 @@ Proven against `FakeRemote` by
 `a_gmail_account_fills_the_inbox_then_sent_drafts_spam_and_trash_then_named_folders_and_all_mail_last`,
 `folders_of_one_rank_are_filled_in_the_order_the_server_lists_them` and
 `a_server_with_no_archive_only_has_the_inbox_and_the_small_role_folders_moved_ahead_of_named_folders`.
+
+## ADR-069 — TLS has one crypto provider, `aws-lc-rs`
+
+`rustls`, `lettre` and `ureq` are built with the `aws-lc-rs` provider, and
+nothing links `ring`. The engine hands
+`rustls::crypto::aws_lc_rs::default_provider()` to each IMAP connection
+and certificate check (ADR-029); `lettre` and `ureq` take the same
+provider from their features. No line is added to PLAN §1's list:
+`aws-lc-rs` and its C library come with `rustls`, as `ring` did.
+
+The case against is strong. `ring` is small, and much of it has been
+audited. aws-lc is Amazon's fork of BoringSSL: far more C and assembly,
+compiled on every release runner, in a binary that was at 97% of
+ADR-064's budget before it. It costs 864,256 bytes built as ADR-070
+builds it, and 2,154,496 built as it comes.
+
+It survives because keeping `ring` no longer holds still. `rustls`
+0.23.48 deprecates its `ring` provider for having no post-quantum key
+exchange, and `ureq` 3.6.0 has no `ring` feature. Keeping it would mean
+building `ureq` without a provider, handing one to every agent, and
+allowing the deprecation; or holding both crates back, so that a TLS fix
+released only in a newer version could not be taken. `aws-lc-rs` is the
+provider `rustls` builds by default and tests first. Its key exchange
+offers X25519MLKEM768 first, a hybrid that holds while either half does,
+so with a server that accepts it, mail recorded in transit today is not
+left for a quantum computer to open later. `rustls`'s `prefer-post-quantum` feature is left off: in 0.23.49
+it is obsolete and does nothing, and the order is already that.
+
+On the four targets of ADR-051 `aws-lc-sys` uses the bindings and
+assembly it ships generated, and compiles them with the target's `cc`,
+as SQLite is compiled. `cmake`, NASM, Go, Perl and `bindgen` are not run:
+on x86-64 Linux on 2026-12-14 the build passed with each replaced by a
+program that fails and logs, and none was called. The `cmake` crate is
+still compiled, as a build dependency, and not used. The ARM and Mac
+builds read the same build script and are unproven until `release.yml`
+runs. Before compiling, `aws-lc-sys` looks for an AWS-LC already
+installed (through `OPENSSL_DIR` and `pkg-config`) and links one it finds;
+an OpenSSL is passed over, and the binary measured links no `libcrypto`.
+
+`Cargo.lock` still names `ring`, as an optional dependency of
+`rustls-webpki` whose `alloc` feature says `ring?/alloc`; Cargo locks
+what a weak feature names even when nothing turns it on. `cargo tree -i
+ring --target all` finds nothing, and the build compiles no `ring`.
+
+A handshake through the new provider is proven only by `make
+real-server`, against GreenMail and Dovecot; `make check` compiles it but
+makes no TLS connection.
+
+**What it costs.** A C library many times `ring`'s size, which the
+release builds compile on every runner and whose own build script decides
+how. The size, in ADR-070. And a setting in `.cargo/config.toml` that a
+build outside this checkout, such as `cargo install --git`, does not
+read: such a binary works the same and is 1.2 MiB larger.
+
+## ADR-070 — The binary budget is 19 MiB
+
+`MAX_BINARY_BYTES` goes from 18,874,368 to 19,922,944. The other three
+budgets stand.
+
+ADR-069 replaces `ring` with `aws-lc-rs`. Measured on x86-64 Linux
+(rustc 1.100.0, thin LTO, one codegen unit, stripped), each built from the
+same tree:
+
+| Build | Bytes |
+|---|---|
+| `ring` | 18,261,968 |
+| `aws-lc-rs`, as it comes | 20,416,464 |
+| with `AWS_LC_SYS_SMALL` | 19,126,224 |
+| and without jitter entropy as well | 19,101,648 |
+
+The strongest argument against is ADR-049's, made sharper: this is the
+third raise in three weeks, and it buys no feature a user can see. The
+answer is that the swap is not optional (ADR-069), and that what could be
+shed without cutting anything was. `AWS_LC_SYS_SMALL`, set for every build
+in `.cargo/config.toml`, compiles aws-lc with `OPENSSL_SMALL`: the same
+algorithms, from smaller precomputed tables, without the AVX-512
+assembly. That is 1,290,240 bytes, about 680,000 of them two routines for
+AES-GCM on AVX-512 processors. What it costs is speed in bulk encryption
+and in elliptic-curve arithmetic, which a mail client spends a few
+handshakes and a few megabytes on. Turning jitter entropy off would save
+24,576 bytes more and remove one of aws-lc's sources of randomness, so it
+stays on. Narrowing the provider's cipher suites or groups would leave
+servers that need them unreachable, which is a feature cut; it was not
+measured.
+
+The measurement with `AWS_LC_SYS_SMALL` is 251,856 bytes over ADR-064's
+cap. 19 MiB is it plus 796,720 bytes, 0.76 MiB, about the headroom
+ADR-064 left.
+
+**What it costs.** The third raise of this budget. The download is
+0.82 MiB larger than 0.3.1's for the same program, and that is what a
+user pays for a provider that `rustls` and `ureq` now require.

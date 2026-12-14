@@ -46,7 +46,7 @@ Each row is settled. The ones with a record are answered by its number.
 | SMTP | `lettre`, blocking, sending the bytes `mail-builder` made less the `Bcc` header | ADR-035 |
 | Message parsing and building | `mail-parser`, `mail-builder` | ADR-007 |
 | HTML | `ammonia` to sanitise, `html2text` to read as text | ADR-009 |
-| TLS | `rustls` in every client; certificates always verified | ADR-012 |
+| TLS | `rustls` in every client, with `aws-lc-rs` the one crypto provider; certificates always verified | ADR-012, ADR-069 |
 | Storage | Maildir++ for mail, SQLite (`rusqlite`, bundled, FTS5) for the index | ADR-013 |
 | Secrets | `keyring`, or `password_cmd`; never the config | ADR-010 |
 | Gmail | XOAUTH2 with a user-supplied client; token requests through `ureq` | ADR-019 |
@@ -64,7 +64,8 @@ is the dependency ceiling; adding a crate takes a record first (ADR-005):
 `serde`, `serde_json`, `toml`, `clap`, `directories`, `thiserror`, `anyhow`,
 `tracing` + `tracing-subscriber` (file log only, never stdout),
 `unicode-width`, `strsim` (did-you-mean), `open`, `chrono` (clock only),
-`imap`, `lettre`, `rustls` and `rustls-native-certs` (ADR-029), `mail-parser`
+`imap`, `lettre`, `rustls` (with `aws-lc-rs`, which brings the C library
+`aws-lc`: ADR-069) and `rustls-native-certs` (ADR-029), `mail-parser`
 (with `full_encoding`, which brings `encoding_rs`: ADR-044),
 `mail-builder`, `ammonia`, `html2text`, `rusqlite`, `keyring`, `zeroize`,
 `ureq` (token requests, and calendars: ADR-056, ADR-062), `roxmltree`
