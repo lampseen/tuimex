@@ -4,7 +4,7 @@ use std::time::{Duration, Instant};
 use tuimex_core::{Event, Flags, FolderId, RemoteError, Timestamp};
 use tuimex_fixtures::NOW;
 
-use crate::tests::{ALL, PASSWORD, PATIENCE, QUIET, Running, message, start};
+use crate::tests::{ALL, LAST, PASSWORD, PATIENCE, QUIET, Running, message, start};
 use crate::{Error, SecretError};
 
 #[test]
@@ -58,7 +58,7 @@ fn a_success_starts_the_backoff_over() {
     assert_eq!(r.retry_in().1, Some(Duration::from_secs(2)));
     r.world.server.refuse_connections(0);
     r.engine.sync();
-    r.wait_for(|e| matches!(e, Event::Synced { folder: FolderId(f), .. } if f == "Trash").then_some(()));
+    r.wait_for(|e| matches!(e, Event::Synced { folder: FolderId(f), .. } if f == LAST).then_some(()));
     // The connection that just worked is lost before its next command.
     r.world.server.drop_after(0);
     r.engine.sync();

@@ -2321,3 +2321,42 @@ turn it off. A map from
 cells to what was drawn there, which every screen that wants the pointer
 has to keep true; a test walks the list's at every size. Behaviour inside
 tmux and on macOS is **unverified**.
+
+## ADR-068 — An account's folders are filled by role: the Inbox first, the Archive last
+
+A pass over an account filled its folders in the order the server listed
+them. Gmail lists `[Gmail]/All Mail` before Drafts, Sent Mail, Spam and
+Trash, and All Mail holds every message the account has, so on a large
+account a first sync left Sent empty for as long as All Mail took to fill
+(#12). An account with the same folders and a small All Mail had all of
+them within minutes, and the difference read as one account being broken.
+
+`sync::account` now fills the Inbox first; then Sent, Drafts, Trash and
+Junk; then the folders the config names; and the Archive last. Folders of
+one rank keep the listing's order, and the order is the same on every
+pass. Every folder is still made known here before the first is filled
+(ADR-046), so a message archived while the Inbox is the only folder with
+mail in it waits in the journal for the Archive's turn (ADR-014). Which
+folder has which role is still `roles::assign`'s answer, and it keeps the
+listing's order; the order of filling is the sync's own question, asked
+in the one place that fills.
+
+The strongest case against is that "small" is a guess from the role. A
+Sent or a Trash can be the large folder, and on a server without `\All`
+the Archive is a folder like the rest, no larger than they are. Ordering
+by the count the server reports for each folder would be exact, and was
+considered: it costs a `STATUS` or `SELECT` per folder before the first
+is filled, a round trip each on every pass, to sort folders whose sizes
+rarely change places. Bryan chose the role.
+
+**What it costs.** The Archive is the last folder to hear of a change on
+every pass, not only the first; a later pass is short, so that is seconds.
+On Gmail a sent message is also in All Mail, so once a first sync ends
+nothing was missing; the order matters during it, once per account. A
+harness that waits for the end of a pass now waits for the Archive, where
+it waited for the Trash.
+
+Proven against `FakeRemote` by
+`a_gmail_account_fills_the_inbox_then_sent_drafts_spam_and_trash_then_named_folders_and_all_mail_last`,
+`folders_of_one_rank_are_filled_in_the_order_the_server_lists_them` and
+`a_server_with_no_archive_only_has_the_inbox_and_the_small_role_folders_moved_ahead_of_named_folders`.

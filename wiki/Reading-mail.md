@@ -20,7 +20,10 @@ When an account cannot reach its server, the right of the status line says
 which and when it will try again (`work offline · retry in 16s · last
 synced 12:41`), and that account's rows say `stale`, instead of the list
 looking fresh when it is not. A first sync of a large
-mailbox says how far it has got.
+mailbox says how far it has got. It fills the Inbox first, then Sent,
+Drafts, Trash and Junk, then the folders your config names, and the
+Archive last: on Gmail that is All Mail, which holds everything, so it is
+the long wait.
 
 ## Threads
 

@@ -325,6 +325,16 @@ pub(crate) fn account(
         }
         known.push((name, role));
     }
+    // The Inbox first and the Archive last, which on Gmail is All Mail and
+    // holds everything: the folders a person looks at first are not kept
+    // waiting behind it (ADR-068). The sort is stable, so folders of one
+    // rank keep the listing's order.
+    known.sort_by_key(|(_, role)| match role {
+        Role::Inbox => 0,
+        Role::Other => 2,
+        Role::Archive => 3,
+        _ => 1,
+    });
     for (name, role) in &known {
         pass(remote, store, account, (name, *role), now, tell)?;
     }

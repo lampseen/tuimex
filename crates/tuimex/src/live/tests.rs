@@ -100,7 +100,7 @@ impl Session {
 
     /// As `start`, on servers `prepare` has changed first.
     fn over(name: &str, prepare: impl FnOnce(&FakeServer, &FakeServer)) -> Session {
-        Session::ending(name, prepare, "Trash")
+        Session::ending(name, prepare, "Archive")
     }
 
     /// As `over`, where `last` is the last folder of the home account's
@@ -112,7 +112,7 @@ impl Session {
     /// As `over`, with the calendars of the account `work` kept and
     /// carried out as `kind` says its config would have them.
     fn calendared(name: &str, prepare: impl FnOnce(&FakeServer, &FakeServer), kind: rig::Kind) -> Session {
-        Session::built(name, prepare, "Trash", Some(kind))
+        Session::built(name, prepare, "Archive", Some(kind))
     }
 
     fn built(
@@ -150,8 +150,8 @@ impl Session {
             app.set_up(crate::live::identities(&Config::parse(CONFIG).unwrap()), false);
         }
         let mut session = Session { app, live: Some(live), work, home, synced: Vec::new(), root, diary };
-        // The Trash is the last folder of an account's pass.
-        session.until_synced(&[("work", "Trash"), ("home", last)], "the first sync of both accounts");
+        // The Archive is the last folder of an account's pass (ADR-068).
+        session.until_synced(&[("work", "Archive"), ("home", last)], "the first sync of both accounts");
         session.pass();
         session
     }
@@ -382,7 +382,7 @@ fn a_message_is_read_through_the_engine_and_the_trash_is_emptied_on_the_server()
 /// server that the message is in, and out of again with `u`.
 #[test]
 fn an_archive_is_made_on_the_server_after_a_yes_and_never_before() {
-    let mut s = Session::over("make-archive", |_, home| home.remove_folder("Archive"));
+    let mut s = Session::ending("make-archive", |_, home| home.remove_folder("Archive"), "Trash");
     s.until("the first sync", shows("Cabin weekend"));
     s.press("gge");
     assert!(shows("home has no Archive folder. Create one on its server?")(&s.screen()), "{:#?}", s.screen());
@@ -637,7 +637,8 @@ impl Backend for Counted<'_> {
 
     fn events(&mut self) -> Vec<Event> {
         let events = self.live.events();
-        *self.synced |= events.iter().any(|e| matches!(e, Event::Synced { folder, .. } if folder.0 == LAST));
+        let last = |e: &Event| matches!(e, Event::Synced { account, folder, .. } if (account.0.as_str(), folder.0.as_str()) == LAST);
+        *self.synced |= events.iter().any(last);
         events
     }
 
@@ -658,7 +659,7 @@ impl Backend for Counted<'_> {
 }
 
 /// The last folder of the account that is synced while keys are held.
-const LAST: &str = "Folder 9";
+const LAST: (&str, &str) = ("home", "Archive");
 
 /// Holds `key` down for three seconds at `rate` a second, through the
 /// loop a terminal runs, and prints how far behind the screen was: at its
@@ -760,7 +761,7 @@ fn held_keys(count: u32) {
     let (_, mut live) = open(vec![(account("work", &[]), Box::new(Door(work.clone())))]);
     let synced = |live: &mut Live| {
         live.refreshes();
-        live.events().iter().any(|e| matches!(e, Event::Synced { folder, .. } if folder.0 == "Trash"))
+        live.events().iter().any(|e| matches!(e, Event::Synced { folder, .. } if folder.0 == "Archive"))
     };
     while !synced(&mut live) {
         std::thread::sleep(Duration::from_millis(20));

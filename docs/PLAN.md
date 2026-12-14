@@ -338,6 +338,10 @@ plus folders named in `sync.folders`. Bodies for messages newer than
 larger than `sync.max_body` arrives when opened, not before. Until then it
 is its header block on disk (ADR-028).
 
+An account's folders are filled the Inbox first, then Sent, Drafts, Trash
+and Junk, then the folders `sync.folders` names, and the Archive last; a
+rank keeps the server's listing order (ADR-068).
+
 The first sync of a large mailbox is resumable: progress is what is in the
 Maildir, so a killed process loses at most one batch. While a folder is
 filled for the first time each batch is followed by `FirstSync { done,

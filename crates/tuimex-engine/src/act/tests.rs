@@ -9,7 +9,7 @@ use tuimex_fixtures::{FakeServer, NOW};
 use tuimex_store::journal::Change;
 use tuimex_store::maildir::Delivery;
 
-use crate::tests::{Door, PASSWORD, PATIENCE, PostOffice, QUIET, Running, message, start, the_account};
+use crate::tests::{Door, LAST, PASSWORD, PATIENCE, PostOffice, QUIET, Running, message, start, the_account};
 use crate::{Account, Engine, Engines};
 
 fn two(name: &str, capabilities: Capabilities) -> Running {
@@ -29,7 +29,7 @@ impl Running {
     fn online(&self) {
         self.world.server.refuse_connections(0);
         self.engine.sync();
-        self.wait_for(|e| matches!(e, Event::Synced { folder: FolderId(f), .. } if f == "Trash").then_some(()));
+        self.wait_for(|e| matches!(e, Event::Synced { folder: FolderId(f), .. } if f == LAST).then_some(()));
     }
 
     fn folder_of(&self, id: &MessageId) -> (String, Option<u32>) {
@@ -367,7 +367,11 @@ fn an_archive_the_user_agreed_to_is_made_on_the_server_by_the_first_move_there_a
         w.server.remove_folder("Archive");
         (1..=2).for_each(|n| _ = w.deliver(n));
     });
-    r.settle();
+    // The two passes every start makes, which end here with the Trash.
+    for _ in 0..2 {
+        r.wait_for(|e| matches!(e, Event::Synced { folder: FolderId(f), .. } if f == "Trash").then_some(()));
+    }
+    r.world.server.take_log();
     let id = r.world.id(2);
     let hint = "name one in the config: folders.archive = \"…\"";
     assert_eq!(r.act(Action::Archive, std::slice::from_ref(&id)), failed("work has no Archive folder", hint));

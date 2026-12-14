@@ -27,6 +27,8 @@ pub(crate) const QUIET: Capabilities = Capabilities { idle: false, ..ALL };
 pub(crate) const PASSWORD: &str = "synthetic-password";
 /// Long enough that only a hang reaches it.
 pub(crate) const PATIENCE: Duration = Duration::from_secs(20);
+/// The last folder of a pass over the usual folders (ADR-068).
+pub(crate) const LAST: &str = "Archive";
 
 pub(crate) fn the_account() -> Account {
     Account {
@@ -118,11 +120,10 @@ impl Running {
     }
 
     /// Waits out the passes every start makes: the syncer's own, and the
-    /// one the watcher asks for once its connection is open. The Trash is
-    /// the last folder of a pass.
+    /// one the watcher asks for once its connection is open.
     pub fn settle(&self) {
         for _ in 0..2 {
-            self.wait_for(|e| matches!(e, Event::Synced { folder: FolderId(f), .. } if f == "Trash").then_some(()));
+            self.wait_for(|e| matches!(e, Event::Synced { folder: FolderId(f), .. } if f == LAST).then_some(()));
         }
         self.world.server.take_log();
     }
@@ -168,7 +169,7 @@ impl Running {
         }
         for _ in 0..2 {
             self.engine.sync();
-            self.wait_for(|e| matches!(e, Event::Synced { folder: FolderId(f), .. } if f == "Trash").then_some(()));
+            self.wait_for(|e| matches!(e, Event::Synced { folder: FolderId(f), .. } if f == LAST).then_some(()));
         }
     }
 }
