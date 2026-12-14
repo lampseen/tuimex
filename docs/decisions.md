@@ -2546,8 +2546,8 @@ command's provider: with `use = "claude"`, to Anthropic.
 
 A failure of `:agent` is now one line in the log: the function (`reply`,
 `tidy`, `link`), its kind (`exited`, `signal`, `empty`, `timed-out`,
-`not-started`, `no-program`, or `not-advice` for an answer to `link` that
-was not advice) and the exit status when there is one. A cancel is not a
+`not-started`, `no-program`, `no-directory` when its directory could not
+be made, or `not-advice` for an answer to `link` that was not advice) and the exit status when there is one. A cancel is not a
 failure and is not logged. What the command printed, on either stream, is
 never logged and never shown, by `:agent` or by doctor: from `:agent` it
 is text made from mail, and one rule for both is harder to get wrong than

@@ -183,12 +183,11 @@ impl<B> Desk<B> {
         function: &'static str,
         serial: u64,
         job: impl FnOnce(&Agent, &Cancel) -> Option<Event> + Send + 'static,
-    ) -> Option<Cancel> {
-        let agent = self.agent.clone()?;
+    ) -> Result<Cancel, String> {
+        let agent = self.agent.clone().ok_or("no [agent] table in the config")?;
         if let Err(e) = files::private_dir(&agent.dir) {
-            let (reason, hint) = (format!("{}: {e}", agent.dir.display()), String::new());
-            self.told.push(Event::ActionFailed { serial, reason, hint });
-            return None;
+            log_failure(function, ("no-directory", None));
+            return Err(format!("{}: {e}", agent.dir.display()));
         }
         let (cancel, done) = (Cancel::default(), self.done.0.clone());
         let stop = cancel.clone();
@@ -200,7 +199,7 @@ impl<B> Desk<B> {
             // Nobody is listening once tuimex is on its way out.
             let _ = done.send(told);
         });
-        Some(cancel)
+        Ok(cancel)
     }
 
     /// `:agent reply` and `:agent tidy`.
@@ -209,7 +208,7 @@ impl<B> Desk<B> {
             return self.told.push(Event::AgentText { serial, text: Err("no [agent] table in the config".into()) });
         }
         let function = if matches!(asked, AgentAsk::Tidy { .. }) { "tidy" } else { "reply" };
-        self.running = self.start(function, serial, move |agent, cancel| {
+        let started = self.start(function, serial, move |agent, cancel| {
             let result = match &asked {
                 AgentAsk::Reply { thread, guidance } => agent::reply(agent, thread, guidance, cancel),
                 AgentAsk::Tidy { body } => agent::tidy(agent, body, cancel),
@@ -220,6 +219,12 @@ impl<B> Desk<B> {
             }
             (!cancelled).then(|| Event::AgentText { serial, text: result.map_err(|e| e.to_string()) })
         });
+        // Compose waits on this serial, so a command that was never
+        // started is told to it as one that failed is.
+        match started {
+            Ok(cancel) => self.running = Some(cancel),
+            Err(reason) => self.told.push(Event::AgentText { serial, text: Err(reason) }),
+        }
     }
 
     /// `:agent link <n>`: the link, what the assessment found (ADR-018)
@@ -240,7 +245,7 @@ impl<B> Desk<B> {
         let shown = link.shown.clone();
         self.told.push(Event::AgentAsked { serial, replaced: redacted.replaced() });
         // Not stopped by Esc: the question it joins is answered without it.
-        self.start("link", serial, move |agent, cancel| {
+        let started = self.start("link", serial, move |agent, cancel| {
             let said = agent::advise_link(agent, &assessed.url, &shown, &assessed.warnings, &redacted.text, cancel);
             let answered = said.is_ok();
             let advice = said.inspect_err(|e| log_failure("link", e.kind())).map_err(|e| e.to_string());
@@ -262,6 +267,9 @@ impl<B> Desk<B> {
                 Err(reason) => Event::ActionFailed { serial, reason, hint: String::new() },
             })
         });
+        if let Err(reason) = started {
+            self.told.push(failed(&reason));
+        }
     }
 }
 

@@ -143,6 +143,13 @@ That sentence goes to the command's provider, which is why doctor sends
 it only when asked. The log has one line for each failure, `the agent
 command failed`, with `function`, `kind` and `status`.
 
+**`E :agent reply: the message has no Message-ID; write it, then :agent
+tidy`** tuimex finds a conversation by the `Message-ID` of the message
+answered, and this message carries none, so there is nothing to hand the
+agent. The reply is open: write it yourself, and `:agent tidy` will clean
+it up. **`E :agent reply: this draft answers no message`** is the same
+for a draft that is not a reply. Neither runs the command.
+
 ## An outside agent is refused
 
 **`{"ok":false,"error":"work: read does not cover the folder Sent","grant":"read"}`**

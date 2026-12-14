@@ -459,6 +459,20 @@ fn a_failing_agent_changes_nothing_and_says_what_left() {
     assert_eq!(said(&mut after(":agent tidy\r")), "E :agent tidy: no draft is open · r replies");
 }
 
+/// A conversation is found by the Message-ID of the message answered. A
+/// message without one is still replied to, and the refusal says what to
+/// do in place of asking.
+#[test]
+fn agent_reply_to_a_message_with_no_message_id_opens_the_reply_and_says_what_to_do() {
+    let mut mail = fx::inbox();
+    mail.iter_mut().for_each(|m| m.envelope.message_id = None);
+    let mut app = app_with(mail, true);
+    press(&mut app, ":agent reply\r");
+    assert_eq!(said(&mut app), "E :agent reply: the message has no Message-ID; write it, then :agent tidy");
+    assert!(screen(&mut app).iter().any(|row| row.contains("Subject  Re: ")), "the reply is open to write in");
+    assert!(app.asks().iter().all(|ask| !matches!(ask.action, Action::Agent(_))), "nothing leaves");
+}
+
 #[test]
 fn esc_cancels_the_agent_and_a_late_answer_changes_nothing() {
     let mut app = replying(":agent reply\r");

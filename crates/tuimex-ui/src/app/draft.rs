@@ -428,7 +428,8 @@ impl App {
         if !self.agent {
             return self.say(say::err("not a command: :agent").then("no [agent] table in the config"));
         }
-        if function == "reply" && self.compose.is_none() {
+        let begun = function == "reply" && self.compose.is_none();
+        if begun {
             self.compose(Start::Reply);
         }
         match function {
@@ -459,6 +460,10 @@ impl App {
             (true, _) => (c.body.clone(), None),
             (false, Some(from)) if messages > 0 => {
                 (format!("{guidance}\u{1f}{}", compose::conversation(&thread, &from.address)), None)
+            }
+            // A conversation is found by the Message-ID of what is answered.
+            (false, _) if begun && c.in_reply_to.is_none() => {
+                (String::new(), Some("the message has no Message-ID; write it, then :agent tidy"))
             }
             (false, _) => (String::new(), Some("this draft answers no message")),
         };
