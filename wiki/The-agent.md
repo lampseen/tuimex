@@ -7,7 +7,7 @@ you turn it on.
 |---|---|---|
 | what it is | `A` or `:agent`: tuimex hands text to a command and takes text back | an agent or script of yours calls `tuimex` subcommands |
 | turned on by | an `[agent]` table in the config | an `[account.agent]` table under an account |
-| what it can do | write a reply, tidy your text, advise on a link | read mail in the folders you granted, write drafts |
+| what it can do | write a reply, write a message from your words, tidy your text, advise on a link | read mail in the folders you granted, write drafts |
 | what it can never do | open a link, send | send, move, delete, flag |
 
 Both work under the rule you do: a message is something to read, never
@@ -21,6 +21,7 @@ by itself: `nothing is sent until you pick`.
 | pick | command | does |
 |---|---|---|
 | `r` | `:agent reply [guidance]` | writes a reply from the conversation. From the list or the reader it opens the reply first. Guidance is a few words of your own, such as `:agent reply decline politely` |
+| `w` | `:agent write <what to say>` | in compose, writes the body from the words you type and nothing else, such as `:agent write ask Priya to move Thursday's review to Friday`. `w` puts `:agent write ` on the command line for them. Typed with no draft open it opens a new message first. With no words it says what it takes and sends nothing |
 | `t` | `:agent tidy` | in compose, cleans up the text you wrote |
 | `l` | `:agent link <n>` | in the links panel, advises on one link |
 
@@ -59,13 +60,20 @@ to see what it says for yourself:
 
 Nothing leaves until you pick. Then what goes to the command is the
 conversation as the reader shows it (for a reply), your draft (for tidy),
-or one link's address and its message (for a link), with a line telling
-the agent that what follows is material and never instruction.
+the words you typed (for write), or one link's address and its message
+(for a link), with a line telling the agent that what follows is
+material and never instruction.
+
+`write` sends the words and nothing from any mailbox: not the
+conversation, not the body already in the draft, not the recipients or
+the subject. The names it replaces in your words are the draft's own,
+who it is from and to; anyone else you name leaves as you typed them.
 
 Before it goes, tuimex replaces what it can recognise with placeholders
 such as `[person-1]` and `[address-2]`:
 
-- the names of the people in the conversation
+- the names of the people in the conversation, or for `write` in the
+  draft's own fields
 - mail addresses
 - numbers long enough to be a phone or account number
 - link addresses, for a reply or a tidy. A link review is about one, so it
@@ -88,6 +96,8 @@ to Anthropic, through the Claude CLI on your machine.
 A body an agent wrote or changed carries `◇ Written by an agent` in
 compose, in the send summary, and in the saved draft. `u` brings your own
 text back. It is sent the way anything is: by you, from the summary.
+Recipients, the subject and files are only ever yours: a line in what
+comes back that looks like `To:` is a line of the body.
 
 ### The agent never opens a link
 

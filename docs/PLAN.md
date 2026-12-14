@@ -608,7 +608,7 @@ remappable under `[keys]`.
 | `:notify on\|off` | Reminders (ADR-058). |
 | `:mouse [on\|off]` | Whether the pointer is read; alone, the other of the two. `ui.mouse` is the same setting at start (ADR-065). |
 | `:unsubscribe` | Composes the `mailto` for review, or opens the `https` link after assessment. Never automatic. |
-| `:agent reply [guidance]` `:agent tidy` `:agent link <n>` | Hands redacted text to the configured agent command and takes text back (ADR-031). Only when typed, or picked from the menu `A` opens; `reply` with no draft open starts the reply first. |
+| `:agent reply [guidance]` `:agent write <what to say>` `:agent tidy` `:agent link <n>` | Hands redacted text to the configured agent command and takes text back (ADR-031). Only when typed, or picked from the menu `A` opens; `reply` with no draft open starts the reply first, and `write` a new message. `write` hands over the words typed and nothing of any mailbox (ADR-071). |
 | `:sync [all]` | A pass over every account now. |
 | `:section <name>` `:account [name]` | Switch section; show one account only, or with no name every account. `gt` and `gT` step through them. |
 | `:preview auto\|right\|below\|off` | Where the preview sits; `ui.preview` is the same setting at start, `p` hides and shows it and `P` moves it. |
@@ -847,7 +847,7 @@ checklist for that.
 | Mail can be read | M3, M6, M8 |
 | Mail can be archived or deleted | M4, M7 |
 | A reply can be drafted without an agent | M8 |
-| In compose, an agent drafts a reply from the thread or tidies what was written, when asked | M8 (ADR-031) |
+| In compose, an agent drafts a reply from the thread, writes a body from a few words, or tidies what was written, when asked | M8 (ADR-031, ADR-071) |
 | Mail can be sent from several accounts | M4, M8 |
 | Links are assessed before they open | M1, M8 (ADR-018) |
 | A suspicious link can be given to an agent to review, when asked; the agent never opens it | M8 (ADR-031) |

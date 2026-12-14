@@ -1,0 +1,5 @@
+{fg}    {dim}Subject  {fg b}Thursday's review{fg}                                                                                          
+{fg}                                                                                                                        
+{fg}                                                                                                                        
+{fg}                                                                                                                        
+{fg}  {err}E :agent write: say what to write{dim} · :agent write <what to say>{fg}                                                        

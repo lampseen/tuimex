@@ -97,9 +97,10 @@ discard a draft that changed, and closes one that did not without asking.
 ## Help from the agent
 
 With an `[agent]` table in the config, `:agent reply` writes a reply from
-the conversation and `:agent tidy` cleans up what you wrote. Either marks
-the draft `◇ Written by an agent` through to the summary, and `u` brings
-your own text back. See [The agent](The-agent).
+the conversation, `:agent write <what to say>` writes the body from a few
+words of yours and nothing else, and `:agent tidy` cleans up what you
+wrote. Each marks the draft `◇ Written by an agent` through to the
+summary, and `u` brings your own text back. See [The agent](The-agent).
 
 ## Not built
 

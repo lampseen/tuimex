@@ -396,11 +396,11 @@ impl App {
     }
 
     /// What the menu offers where it was opened: over the links, a review
-    /// of the selected one; in compose, the reply or a tidying of what is
-    /// written; on a row or a message, the reply.
+    /// of the selected one; in compose, the reply, a body from a few words
+    /// or a tidying of what is written; on a row or a message, the reply.
     pub(super) fn agent_offers(&self) -> &'static [&'static str] {
         match (self.compose.is_some(), self.link_selected()) {
-            (true, _) => &["agent.reply", "agent.tidy"],
+            (true, _) => &["agent.reply", "agent.write", "agent.tidy"],
             (false, Some(_)) => &["agent.link"],
             (false, None) => &["agent.reply"],
         }
@@ -415,33 +415,44 @@ impl App {
         match (id, self.link_selected()) {
             ("agent.link", Some(n)) => self.agent_command(&format!("link {n}")),
             ("agent.tidy", _) => self.agent_command("tidy"),
+            // The words are still to come, so the pick asks for them.
+            ("agent.write", _) => self.mode = Mode::Command(Editor::with("agent write ")),
             _ => self.agent_command("reply"),
         }
     }
 
-    /// `:agent reply [guidance]` and `:agent tidy` (ADR-031): the text is
-    /// redacted here, so the status line can say at once what was replaced.
-    /// A reply asked for with no draft open starts one, to the message
-    /// open or under the cursor.
+    /// `:agent reply [guidance]`, `:agent tidy` and `:agent write <what to
+    /// say>` (ADR-031, ADR-071): the text is redacted here, so the status
+    /// line can say at once what was replaced. A reply asked for with no
+    /// draft open starts one, to the message open or under the cursor, and
+    /// a message written from words starts a new one.
     pub(super) fn agent_command(&mut self, rest: &str) {
         let (function, guidance) = crate::command::split(rest);
         if !self.agent {
             return self.say(say::err("not a command: :agent").then("no [agent] table in the config"));
         }
+        if function == "write" && guidance.trim().is_empty() {
+            return self.say(say::err(":agent write: say what to write").then(":agent write <what to say>"));
+        }
         let begun = function == "reply" && self.compose.is_none();
         if begun {
             self.compose(Start::Reply);
         }
-        match function {
-            "reply" | "tidy" => {}
+        if function == "write" && self.compose.is_none() {
+            self.compose(Start::New);
+        }
+        let function = match function {
+            "reply" => "reply",
+            "tidy" => "tidy",
+            "write" => "write",
             "link" if self.compose.is_some() => {
                 return self.say(say::err(":agent link: a draft is open").then("Esc closes it"));
             }
             "link" => return self.reader_command("agent", rest),
-            _ => return self.say(say::err(":agent: it takes reply, tidy or link")),
-        }
+            _ => return self.say(say::err(":agent: it takes reply, write, tidy or link")),
+        };
         let Some(mut c) = self.compose.take() else {
-            // A reply that could not be started has said why.
+            // A reply or a message that could not be started has said why.
             if function == "tidy" {
                 self.say(say::err(":agent tidy: no draft is open").key("r replies"));
             }
@@ -454,32 +465,36 @@ impl App {
         others.extend(c.recipients().into_iter().flatten().flatten());
         let names = compose::names(&thread, &others);
         let names: Vec<&str> = names.iter().map(String::as_str).collect();
-        let (tidy, messages) = (function == "tidy", thread.len());
-        let (text, problem) = match (tidy, &from) {
-            (true, _) if c.body.trim().is_empty() => (String::new(), Some("there is no text to tidy")),
-            (true, _) => (c.body.clone(), None),
-            (false, Some(from)) if messages > 0 => {
+        let messages = thread.len();
+        // What `write` hands over is the words typed and nothing more: the
+        // thread and the draft stay here, and only lend their names.
+        let (text, problem) = match (function, &from) {
+            ("tidy", _) if c.body.trim().is_empty() => (String::new(), Some("there is no text to tidy")),
+            ("tidy", _) => (c.body.clone(), None),
+            ("write", _) => (guidance.to_string(), None),
+            (_, Some(from)) if messages > 0 => {
                 (format!("{guidance}\u{1f}{}", compose::conversation(&thread, &from.address)), None)
             }
             // A conversation is found by the Message-ID of what is answered.
-            (false, _) if begun && c.in_reply_to.is_none() => {
+            _ if begun && c.in_reply_to.is_none() => {
                 (String::new(), Some("the message has no Message-ID; write it, then :agent tidy"))
             }
-            (false, _) => (String::new(), Some("this draft answers no message")),
+            _ => (String::new(), Some("this draft answers no message")),
         };
         if let Some(problem) = problem {
             self.say(say::err(format!(":agent {function}: {problem}")));
         } else {
             let redacted = redact(&text, &names, Links::Withheld);
-            let ask = match redacted.text.split_once('\u{1f}') {
-                Some((guidance, thread)) => {
+            let ask = match (function, redacted.text.split_once('\u{1f}')) {
+                ("write", _) => AgentAsk::Write { request: redacted.text.clone() },
+                (_, Some((guidance, thread))) => {
                     AgentAsk::Reply { thread: thread.to_string(), guidance: guidance.to_string() }
                 }
-                None => AgentAsk::Tidy { body: redacted.text.clone() },
+                (_, None) => AgentAsk::Tidy { body: redacted.text.clone() },
             };
             let serial = self.ask(Action::Agent(ask), Vec::new());
             c.replaced = Some(redacted.replaced());
-            c.stage = Stage::Working { serial, tidy, messages, redacted };
+            c.stage = Stage::Working { serial, function, messages, redacted };
         }
         self.compose = Some(c);
     }
@@ -514,10 +529,10 @@ impl App {
                 c.stage = stage;
                 self.say(say::err(format!("attach: {why}")));
             }
-            (Event::AgentText { serial, text }, Stage::Working { serial: asked, tidy, redacted, .. })
+            (Event::AgentText { serial, text }, Stage::Working { serial: asked, function, redacted, .. })
                 if serial == asked =>
             {
-                let function = if tidy { "tidy" } else { "reply" };
+                let tidy = function == "tidy";
                 match text.map(|text| redacted.restore(&text)) {
                     Err(why) => self.say(say::err(format!(":agent {function}: {why}")).then("nothing changed")),
                     Ok(text) => {
@@ -528,10 +543,11 @@ impl App {
                         let was: Vec<&str> = c.body.split("\n\n").collect();
                         let changed: Vec<String> =
                             text.split("\n\n").filter(|p| !was.contains(p)).map(str::to_string).collect();
-                        self.say(if tidy {
-                            say::ok(format!("Tidied {}", count(changed.len(), "paragraph"))).key("u for your own text")
-                        } else {
-                            say::ok("Reply written").key("u to undo")
+                        self.say(match function {
+                            "tidy" => say::ok(format!("Tidied {}", count(changed.len(), "paragraph")))
+                                .key("u for your own text"),
+                            "write" => say::ok("Message written").key("u to undo"),
+                            _ => say::ok("Reply written").key("u to undo"),
                         });
                         let mark = Mark { at: self.mailbox.now, tidied: tidy.then_some(changed) };
                         c.own = Some((std::mem::replace(&mut c.body, text), c.agent.replace(mark)));

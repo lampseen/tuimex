@@ -302,6 +302,7 @@ const KEYMAP = {
     ] },
     { mode: 'agent', title: 'Agent (after A)', keys: [
       { id: 'agent.reply', keys: 'r', does: 'write a reply', hint: 'write a reply' },
+      { id: 'agent.write', keys: 'w', does: 'write from your words', hint: 'write from a few words' },
       { id: 'agent.tidy', keys: 't', does: 'tidy, in compose', hint: 'tidy what I wrote' },
       { id: 'agent.link', keys: 'l', does: 'review a link, in links', hint: 'review this link' },
     ] },
@@ -403,9 +404,10 @@ const COMMANDS = [
   { name: 'move', args: '<folder>', does: 'move what is selected to a folder' },
   { name: 'section', args: '<name>', does: 'switch to a section by name' },
   { name: 'account', args: '[name]', does: 'show one account only; alone, every account' },
-  { name: 'agent', args: 'reply|tidy|link', does: 'reply, tidy or link: hand text to the agent',
+  { name: 'agent', args: 'reply|write|tidy|link', does: 'reply, write, tidy or link: hand text to the agent',
     choices: [
       { name: 'reply', args: '[guidance]', does: 'write the body from the thread' },
+      { name: 'write', args: '<what to say>', does: 'write the body from your words alone' },
       { name: 'tidy', args: '', does: 'clean up the body you wrote' },
       { name: 'link', args: '<n>', does: 'ask about a link; the agent opens nothing' },
     ] },
@@ -573,6 +575,18 @@ const AGENT_WROTE = [
   '45 days is fine provided the first invoice goes out at signing. Dmitri and I are the right named contacts for the support clause.',
   'I will send the signed copy once the bank details are confirmed by phone.',
   { lines: ['Thanks,', 'Robin'] },
+];
+// A new message, saved before `:agent write` (ADR-071): addressed by the
+// user, with no body yet. What the agent writes from the words alone.
+const OWN_NEW = {
+  id: 'draft-new', account: 'work', from: 'meWork', to: ['priya'], cc: ['dmitri'], date: '2026-11-23 14:21', origin: 'local',
+  subject: 'Thursday\'s review',
+};
+const WRITE_ASKED = 'ask Priya to move Thursday\'s review to Friday at ten';
+const AGENT_WRITTEN = [
+  'Hi Priya,',
+  'Could we move Thursday\'s review to Friday at ten? If that time does not suit you, tell me one that does.',
+  'Thanks',
 ];
 const AGENT_TIDIED = [
   'Hi Priya,',
@@ -881,16 +895,19 @@ const SAY = {
   // or has said; what it was not shown is on the status line.
   agentWriting: (n) => `{agent|${G.agent} Writing a reply}${then(`from the ${n} messages of the thread`)}`,
   agentTidying: `{agent|${G.agent} Tidying your text}`,
+  agentComposing: `{agent|${G.agent} Writing a message}${then('from your words alone')}`,
   agentTidied: (when) => `{agent|${G.agent} Tidied by an agent}${then(when)}`,
   agentAsking: `{agent|${G.agent} Asking the agent}${then('it reads the address and the message, and opens nothing')}`,
   agentAdvice: (advice, why) => `{agent|${G.agent} Agent advises ${advice}}${then(why)}`,
   adviceOnly: `{dim|Advice only. The agent did not open the link.}`,
   replaced: (what) => `{dim|agent saw placeholders for} ${what}`,
   wrote: `{ok|${G.ok}} Reply written${then('u to undo')}`,
+  wroteMessage: `{ok|${G.ok}} Message written${then('u to undo')}`,
   tidied: (n) => `{ok|${G.ok}} Tidied ${n} paragraphs${then('u for your own text')}`,
   agentFailed: (fn, why) => `{err|E :agent ${fn}: ${why}}${then('nothing changed')}`,
   agentAbsent: `{err|E not a command: :agent}${then('no [agent] table in the config')}`,
-  agentTakes: `{err|E :agent: it takes reply, tidy or link}`,
+  agentTakes: `{err|E :agent: it takes reply, write, tidy or link}`,
+  agentWriteEmpty: `{err|E :agent write: say what to write}${then(':agent write <what to say>')}`,
   agentKeyAbsent: `{err|E A: no agent is set up}${then('add an [agent] table to the config')}`,
   agentUnsent: '{dim|nothing is sent until you pick}',
 
@@ -1830,7 +1847,7 @@ function composeScreen(width, height, o = {}) {
 // body, the status line and the command line.
 function composeStrip(o) {
   const width = LAYOUT.default.width;
-  const subject = [gap(LAYOUT.indent), ...field('Subject', [run(OWN_REPLY.subject, 'fg', { b: true })])];
+  const subject = [gap(LAYOUT.indent), ...field('Subject', [run((o.draft || OWN_REPLY).subject, 'fg', { b: true })])];
   const notice = o.notice ? [...indent([m(o.notice)]), []] : [];
   return [subject, [], ...notice, ...draftBody(o.body, LAYOUT.measure), ...settle(o.panel || [], width), [], statusRow(width, o.left || '', o.right || ''), o.command];
 }
@@ -2667,6 +2684,21 @@ function build(mode = {}) {
     { key: 'text arrives', caption: 'Returned', note: 'The body is the agent\'s and says so. Recipients and files are still only yours.',
       rows: composeStrip({ notice: SAY.agentDraft('23 Nov 14:21'), body: AGENT_WROTE, right: threadOut, command: said(SAY.wrote) }) },
   ]);
+  // `:agent write` (ADR-071): only the words typed leave, with the draft's
+  // own names in placeholders; nothing of any mailbox goes with them.
+  const wordsOut = SAY.replaced('1 person');
+  screen('compose-agent-write-working', 'Compose, the agent writing from words', 'between :agent write and the text arriving: what left was the words alone, and the status line says what in them was replaced', composeScreen(W, H, {
+    draft: OWN_NEW, body: working(SAY.agentComposing), left: '', right: wordsOut, command: waiting,
+  }));
+  screen('compose-agent-write', 'Compose, after :agent write', 'the body written from the words, marked as an agent\'s; recipients and subject are the user\'s; u takes it back', composeScreen(W, H, {
+    draft: OWN_NEW, notice: SAY.agentDraft('23 Nov 14:21'), body: AGENT_WRITTEN, left: '', right: wordsOut, command: said(SAY.wroteMessage),
+  }));
+  flow('agent-write', ':agent write', [
+    { key: `A w ${WRITE_ASKED}`, caption: 'Asked', note: 'A then w puts :agent write on the command line, and the words follow it. Typed whole, it does the same. Nothing has left yet.',
+      rows: composeStrip({ draft: OWN_NEW, body: [''], command: typed(`:agent write ${WRITE_ASKED}`) }) },
+    { key: ':agent write', caption: 'No words', note: 'With nothing to write from it says what it takes, and nothing leaves.',
+      rows: composeStrip({ draft: OWN_NEW, body: [''], command: said(SAY.agentWriteEmpty) }) },
+  ]);
   flow('agent-failed', ':agent failing, or not set up', [
     { key: ':agent tidy', caption: 'The command fails', note: 'E, the command, the reason. Your text is as you left it.',
       rows: composeStrip({ body: yours, right: SAY.replaced('3 people'), command: said(SAY.agentFailed('tidy', 'the agent command exited with 1')) }) },
@@ -2691,8 +2723,8 @@ function build(mode = {}) {
       rows: strip({ rows: first5(), selected: 1, left: SAY.agentUnsent, command: picking, panel: agentMenu('agent.reply') }) },
     { key: 'A', caption: 'In the reader', note: 'The same one choice, for the message being read.',
       rows: readerStrip(byId('halden-1'), { left: SAY.agentUnsent, command: picking, panel: agentMenu('agent.reply') }) },
-    { key: 'A', caption: 'In compose', note: 'Write the reply from the thread, or tidy what is already written.',
-      rows: composeStrip({ body: yours, left: SAY.agentUnsent, command: picking, panel: agentMenu('agent.reply', 'agent.tidy') }) },
+    { key: 'A', caption: 'In compose', note: 'Write the reply from the thread, write the body from a few words of yours, or tidy what is already written.',
+      rows: composeStrip({ body: yours, left: SAY.agentUnsent, command: picking, panel: agentMenu('agent.reply', 'agent.write', 'agent.tidy') }) },
     { key: 'A', caption: 'In the links list', note: 'About the selected link. The agent reads its address and the message, and opens nothing.',
       rows: linkStrip([...bankLinks, ...agentMenu('agent.link')], '', picking, SAY.agentUnsent) },
     { key: 'A', caption: 'No agent set up', note: 'With no [agent] table the key says what is missing, and nothing leaves.',

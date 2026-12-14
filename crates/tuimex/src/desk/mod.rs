@@ -38,7 +38,7 @@ pub struct Desk<B> {
     done: (Sender<Option<Event>>, Receiver<Option<Event>>),
     /// How many of those threads have not ended.
     jobs: usize,
-    /// Stops the command `:agent reply` or `:agent tidy` started.
+    /// Stops the command `:agent reply`, `tidy` or `write` started.
     running: Option<Cancel>,
 }
 
@@ -202,16 +202,21 @@ impl<B> Desk<B> {
         Ok(cancel)
     }
 
-    /// `:agent reply` and `:agent tidy`.
+    /// `:agent reply`, `:agent tidy` and `:agent write`.
     fn write(&mut self, serial: u64, asked: AgentAsk) {
         if self.agent.is_none() {
             return self.told.push(Event::AgentText { serial, text: Err("no [agent] table in the config".into()) });
         }
-        let function = if matches!(asked, AgentAsk::Tidy { .. }) { "tidy" } else { "reply" };
+        let function = match asked {
+            AgentAsk::Reply { .. } => "reply",
+            AgentAsk::Tidy { .. } => "tidy",
+            AgentAsk::Write { .. } => "write",
+        };
         let started = self.start(function, serial, move |agent, cancel| {
             let result = match &asked {
                 AgentAsk::Reply { thread, guidance } => agent::reply(agent, thread, guidance, cancel),
                 AgentAsk::Tidy { body } => agent::tidy(agent, body, cancel),
+                AgentAsk::Write { request } => agent::write(agent, request, cancel),
             };
             let cancelled = matches!(result, Err(AgentError::Cancelled));
             if let Err(error) = &result {

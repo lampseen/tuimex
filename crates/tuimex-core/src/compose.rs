@@ -58,8 +58,18 @@ pub struct CalendarPart {
 /// through `redact`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum AgentAsk {
-    Reply { thread: String, guidance: String },
-    Tidy { body: String },
+    Reply {
+        thread: String,
+        guidance: String,
+    },
+    Tidy {
+        body: String,
+    },
+    /// What the user typed after `:agent write`, and nothing of a mailbox
+    /// (ADR-071).
+    Write {
+        request: String,
+    },
 }
 
 /// Whether `text` is a bare ASCII `local@domain`. Stricter than the

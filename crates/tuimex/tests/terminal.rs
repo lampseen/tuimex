@@ -167,7 +167,7 @@ fn a_session_of_keys_moves_marks_archives_undoes_finds_searches_trashes_and_show
         "1 of 6 - 1 message",
         ":trash",
         "+ Trashed 1 message - u to undo",
-        "145 keys and commands - lines 1-18 of 71",
+        "146 keys and commands - lines 1-18 of 72",
     ];
     let mut last = 0;
     for words in steps {
@@ -446,7 +446,7 @@ fn a_session_in_the_reader_scrolls_lists_files_and_confirms_a_deceptive_link() {
 
 /// The reader's rulings of design 8b1b21d, by hand: `a` over a link asks
 /// the agent, and its advice joins the question; Tab after `:agent `
-/// offers its three functions; `B` on a message with remote pictures asks
+/// offers its functions; `B` on a message with remote pictures asks
 /// first. Each line waits for what the terminal shows, so nothing here
 /// depends on how long a frame takes.
 #[test]
@@ -1182,6 +1182,57 @@ fn agent_tidy_runs_the_configured_command_and_without_one_is_not_a_command() {
         "{frames:#?}"
     );
     assert!(!frames.iter().any(|f| f.contains("Tidying")) && !home.join(".cache/tuimex/agent").exists());
+}
+
+/// ADR-071 on a terminal: `c`, To, the body, `A`, `w`, the words and
+/// Enter. A line of shell stands for the agent and keeps what it was
+/// handed; one that fails leaves the log line naming `write`.
+#[test]
+fn agent_write_from_the_menu_hands_over_the_words_alone_and_a_failure_is_logged() {
+    let keys =
+        "c|Priya Raman <priya@example.net>|\t|\t|\t|\t|A|w|move the review to Friday, tell Priya|\r|u|\x1b|n|:q\r";
+    let run = |name: &str, script: &str| {
+        let home = scratch_home(name);
+        fs::create_dir_all(home.join(".config/tuimex")).unwrap();
+        let config = format!("[agent]\ncommand = [\"sh\", \"-c\", \"{script}\"]\n");
+        fs::write(home.join(".config/tuimex/config.toml"), config).unwrap();
+        let out = on_a_pty(&home, keys, &["--fixtures"], &[("ON_PTY_STEPS", "|"), ("ON_PTY_PAUSE", "0.3")]);
+        let screen = String::from_utf8(out.stdout).unwrap();
+        assert_eq!(out.status.code(), Some(0), "the terminal showed {screen:?}");
+        (frames(&screen), home)
+    };
+    let answers = "cat > ../../../agent-heard; echo 'Hi [person-1a],'; echo; echo 'Friday at ten it is.'";
+    let (frames, home) = run("agent-write", answers);
+    let shows = |words: &str| frames.iter().position(|frame| frame.contains(words));
+    let steps = [
+        "    w   write from a few words",
+        ":agent write move the review to Friday, tell Priya",
+        "    % Writing a message - from your words alone",
+        "    % Written by an agent - ",
+        "+ Message written - u to undo",
+        "+ Undone - your own text is back",
+    ];
+    let mut last = 0;
+    for words in steps {
+        let at = shows(words).unwrap_or_else(|| panic!("no frame shows {words:?}; the frames were {frames:#?}"));
+        assert!(at >= last, "{words:?} was shown before the step before it");
+        last = at;
+    }
+    let wrote = &frames[shows("+ Message written").unwrap()];
+    assert!(wrote.contains("    Hi Priya,\n") && wrote.contains("    Friday at ten it is."), "{wrote:?}");
+    assert!(wrote.contains("agent saw placeholders for 1 person"), "{wrote:?}");
+    assert!(wrote.contains("    To       Priya Raman <priya@example.net>"), "{wrote:?}");
+    let heard = fs::read_to_string(home.join("agent-heard")).expect("the command was handed a prompt");
+    assert!(heard.ends_with("----------\nmove the review to Friday, tell [person-1a]\n"), "{heard}");
+    assert!(!heard.contains("Priya") && !heard.contains("Raman") && !heard.contains("example"), "{heard}");
+
+    let (frames, home) = run("agent-write-failed", "cat > /dev/null; echo PRINTED; exit 7");
+    let failed = "E :agent write: the agent command exited with 7 - nothing changed";
+    assert!(frames.iter().any(|f| f.contains(failed)), "{frames:#?}");
+    let log = fs::read_to_string(home.join(".local/state/tuimex/tuimex.log")).unwrap();
+    let line = log.lines().find(|line| line.contains("the agent command failed")).unwrap_or_else(|| panic!("{log}"));
+    assert!(line.contains("function=\"write\" kind=\"exited\" status=Some(7)"), "{line}");
+    assert!(!log.contains("PRINTED") && !frames.iter().any(|f| f.contains("PRINTED")), "{log}");
 }
 
 /// PLAN §6.7: a first launch with no config and a terminal asks setup's

@@ -1,6 +1,6 @@
 //! What the design's compose screens are drawn from: `ACCOUNTS` as the
-//! identities mail can be from, `DRAFTS[0]` whole, `OWN_REPLY`, and the
-//! texts its `:agent` screens show.
+//! identities mail can be from, `DRAFTS[0]` whole, `OWN_REPLY`, `OWN_NEW`,
+//! and the texts its `:agent` screens show.
 
 use tuimex_core::{AccountId, Identity, Listed};
 
@@ -46,6 +46,23 @@ pub fn own_reply(body: &str) -> Listed {
     draft.envelope.flags.draft = true;
     draft
 }
+
+/// `OWN_NEW`: the user's own new message, answering nothing, saved with
+/// `body` as its text.
+pub fn own_new(body: &str) -> Listed {
+    let mut draft = mail("draft-new", WORK, ME_WORK, &[PRIYA], at(23, 14, 21), "Thursday's review").cc(&[DMITRI]);
+    draft = draft.text(body);
+    (draft.envelope.folder, draft.envelope.origin) = (session::drafts(), tuimex_core::Origin::Local);
+    draft.envelope.flags.draft = true;
+    draft
+}
+
+/// `WRITE_ASKED`: the words typed after `:agent write`.
+pub const WRITE_ASKED: &str = "ask Priya to move Thursday's review to Friday at ten";
+
+/// `AGENT_WRITTEN`: what `:agent write` returns for `WRITE_ASKED`.
+pub const AGENT_WRITTEN: &str = "Hi Priya,\n\nCould we move Thursday's review to Friday at ten? If that time does \
+not suit you, tell me one that does.\n\nThanks";
 
 /// `yours`: what the user wrote before `:agent tidy`.
 pub const YOURS: &str = "Hi Priya,\n\n45 days is ok i think so long as the 1st invoice goes at signing\n\n\

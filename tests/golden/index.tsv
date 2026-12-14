@@ -52,6 +52,10 @@ links-agent-verdict	screen	120	40	unicode	truecolor
 agent-reply-0	strip	120	5	unicode	truecolor
 agent-reply-1	strip	120	6	unicode	truecolor
 agent-reply-2	strip	120	16	unicode	truecolor
+compose-agent-write-working	screen	120	40	unicode	truecolor
+compose-agent-write	screen	120	40	unicode	truecolor
+agent-write-0	strip	120	5	unicode	truecolor
+agent-write-1	strip	120	5	unicode	truecolor
 agent-failed-0	strip	120	13	unicode	truecolor
 agent-failed-1	strip	120	13	unicode	truecolor
 agent-link-0	strip	120	6	unicode	truecolor
@@ -59,10 +63,10 @@ agent-link-1	strip	120	8	unicode	truecolor
 agent-link-2	strip	120	9	unicode	truecolor
 agent-menu-0	strip	120	9	unicode	truecolor
 agent-menu-1	strip	120	7	unicode	truecolor
-agent-menu-2	strip	120	17	unicode	truecolor
+agent-menu-2	strip	120	18	unicode	truecolor
 agent-menu-3	strip	120	9	unicode	truecolor
 agent-menu-4	strip	120	8	unicode	truecolor
-agent-completion-0	strip	120	18	unicode	truecolor
+agent-completion-0	strip	120	19	unicode	truecolor
 agent-completion-1	strip	120	6	unicode	truecolor
 move	screen	120	40	unicode	truecolor
 help	screen	120	40	unicode	truecolor

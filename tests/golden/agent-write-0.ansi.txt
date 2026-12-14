@@ -1,0 +1,5 @@
+{fg}    {dim}Subject  {fg b}Thursday's review{fg}                                                                                          
+{fg}                                                                                                                        
+{fg}                                                                                                                        
+{fg}                                                                                                                        
+{fg}  :agent write ask Priya to move Thursday's review to Friday at ten{bg bg=acc} {fg}                                                    

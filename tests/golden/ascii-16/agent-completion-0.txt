@@ -11,6 +11,7 @@
                                                                                                                         
   :agent                                                                                                                
 >   reply [guidance]        write the body from the thread                                                              
+    write <what to say>     write the body from your words alone                                                        
     tidy                    clean up the body you wrote                                                                 
     link <n>                ask about a link; the agent opens nothing                                                   
                                                                                                                         

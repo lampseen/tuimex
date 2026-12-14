@@ -1,0 +1,40 @@
+{default}  {default b}Mail{default}   {brightblack}Calendar{default}                                                                                                       
+{default}  {default b}Thursday's review{default}                                                                                                     
+{default}                                                                                                                        
+{default}    {brightblack}From     robin@example.com{default}   {default b}robin.vale@example.org{default}   {brightblack}desk@example.org{default}                                              
+{default}    {brightblack}To       {default}Priya Raman {brightblack}<priya@example.org>{default}                                                                            
+{default}    {brightblack}Cc       {default}Dmitri Volkov {brightblack}<dmitri@example.org>{default}                                                                         
+{default}    {brightblack}Bcc      {default}                                                                                                           
+{default}    {brightblack}Subject  {default b}Thursday's review{default}                                                                                          
+{default}                                                                                                                        
+{default}    {cyan}% Writing a message{brightblack} - from your words alone{default}                                                                         
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}                                                                                   {brightblack}agent saw placeholders for{default} 1 person  
+{default}  Esc {brightblack}cancel{default}                                                                                                            

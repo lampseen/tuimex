@@ -2,15 +2,16 @@
   Help                                                                                                                  
                                                                                                                         
     Everywhere                                                                                                          
-    A                        what the agent can do                                                                      
+    A                              what the agent can do                                                                
                                                                                                                         
     Agent (after A)                                                                                                     
-    r                        write a reply                                                                              
-    t                        tidy, in compose                                                                           
-    l                        review a link, in links                                                                    
+    r                              write a reply                                                                        
+    w                              write from your words                                                                
+    t                              tidy, in compose                                                                     
+    l                              review a link, in links                                                              
                                                                                                                         
     Commands                                                                                                            
-    :agent reply|tidy|link   reply, tidy or link: hand text to the agent                                                
+    :agent reply|write|tidy|link   reply, write, tidy or link: hand text to the agent                                   
                                                                                                                         
                                                                                                                         
                                                                                                                         
@@ -35,6 +36,5 @@
                                                                                                                         
                                                                                                                         
                                                                                                                         
-                                                                                                                        
-  5 of 145 shown                                                                            sending in 6s · 1 not sent  
+  6 of 146 shown                                                                            sending in 6s · 1 not sent  
   /agent                                                                                                                

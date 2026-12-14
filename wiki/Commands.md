@@ -65,6 +65,7 @@ what you have typed; `^w` and `^u` delete a word and the line.
 | `:link <n>` | open a link, after the check |
 | `:unsubscribe` | prepare an unsubscribe for review; never automatic |
 | `:agent reply [guidance]` | have the agent write the reply from the conversation |
+| `:agent write <what to say>` | have the agent write the body from your words alone; with no draft open, a new message first |
 | `:agent tidy` | have the agent clean up the text you wrote |
 | `:agent link <n>` | ask the agent about a link; the agent opens nothing |
 | `:preview auto\|right\|below\|off` | where the preview sits |

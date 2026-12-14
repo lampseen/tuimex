@@ -90,6 +90,7 @@ table. A sequence such as `gg` waits 500 ms for its second key.
 | key | does |
 |---|---|
 | `r` | write a reply |
+| `w` | write from your words |
 | `t` | tidy, in compose |
 | `l` | review a link, in links |
 

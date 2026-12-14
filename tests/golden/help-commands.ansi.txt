@@ -10,7 +10,7 @@
 {fg}    :move <folder>                                    {dim}move what is selected to a folder{fg}                                 
 {fg}    :section <name>                                   {dim}switch to a section by name{fg}                                       
 {fg}    :account [name]                                   {dim}show one account only; alone, every account{fg}                       
-{fg}    :agent reply|tidy|link                            {dim}reply, tidy or link: hand text to the agent{fg}                       
+{fg}    :agent reply|write|tidy|link                      {dim}reply, write, tidy or link: hand text to the agent{fg}                
 {fg}    :compose [address]                                {dim}write a new message{fg}                                               
 {fg}    :reply                                            {dim}reply to the sender{fg}                                               
 {fg}    :replyall                                         {dim}reply to everyone{fg}                                                 
@@ -36,5 +36,5 @@
 {fg}    :q                                                {dim}quit from the list; back elsewhere{fg}                                
 {fg}    :qa                                               {dim}quit{fg}                                                              
 {fg}                                                                                                                        
-{fg}  {dim}145 keys and commands · lines 38-71 of 71{fg}                                                 sending in 6s{dim} · {err}1 not sent{fg}  
+{fg}  {dim}146 keys and commands · lines 39-72 of 72{fg}                                                 sending in 6s{dim} · {err}1 not sent{fg}  
 {fg}  type {dim}to filter · {fg}^d ^u {dim}scroll · {fg}Esc {dim}back{fg}                                                                              

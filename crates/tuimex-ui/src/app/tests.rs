@@ -203,7 +203,7 @@ fn every_key_of_the_table_does_something() {
         ("attachments.choose", "k") => "jjjjjjjj\raj",
         (id, _) if id.starts_with("attachments.") => "jjjjjjjj\ra",
         (id, _) if id.starts_with("invite.") => "\ri",
-        ("agent.tidy", _) => "c\t\t\t\tA",
+        ("agent.tidy" | "agent.write", _) => "c\t\t\t\tA",
         ("agent.link", _) => "jjjj\roA",
         ("agent.reply", _) => "jjA",
         // Today has two events, the first with a link; `I` finds the
@@ -636,30 +636,37 @@ fn help_shows_only_what_matches_what_is_typed_under_its_headings_and_esc_closes_
     let mut app = after("?");
     let rows = screen(&mut app, 120, 40);
     assert_eq!((rows[0].as_str(), rows[39].as_str()), ("  Help", "  type to filter · ^d ^u scroll · Esc back"));
-    assert_eq!(rows[38].split("   ").next(), Some("  145 keys and commands · lines 1-35 of 71"));
+    assert_eq!(rows[38].split("   ").next(), Some("  146 keys and commands · lines 1-35 of 72"));
     // Scrolled to the end, then filtered to less than a page: the page
     // is shown from its top, and says no lines.
     press(&mut app, "^d^d^dagent");
     let rows = screen(&mut app, 120, 40);
-    let shown: Vec<&str> = rows[2..14].iter().map(|row| row.trim()).collect();
-    let agent =
-        ["Agent (after A)", "r                        write a reply", "t                        tidy, in compose"];
-    assert_eq!(shown[..2], ["Everywhere", "A                        what the agent can do"]);
-    assert_eq!(shown[3..6], agent, "a section whose heading matches is shown whole");
-    assert_eq!(shown[8..10], ["Commands", ":agent reply|tidy|link   reply, tidy or link: hand text to the agent"]);
-    assert!(rows[14..37].iter().all(|row| row.is_empty()), "what does not match is not drawn: {rows:#?}");
-    assert_eq!((rows[38].split("   ").next(), rows[39].as_str()), (Some("  5 of 145 shown"), "  /agent"));
+    let shown: Vec<&str> = rows[2..15].iter().map(|row| row.trim()).collect();
+    let agent = [
+        "Agent (after A)",
+        "r                              write a reply",
+        "w                              write from your words",
+        "t                              tidy, in compose",
+    ];
+    assert_eq!(shown[..2], ["Everywhere", "A                              what the agent can do"]);
+    assert_eq!(shown[3..7], agent, "a section whose heading matches is shown whole");
+    assert_eq!(
+        shown[9..11],
+        ["Commands", ":agent reply|write|tidy|link   reply, write, tidy or link: hand text to the agent"]
+    );
+    assert!(rows[15..37].iter().all(|row| row.is_empty()), "what does not match is not drawn: {rows:#?}");
+    assert_eq!((rows[38].split("   ").next(), rows[39].as_str()), (Some("  6 of 146 shown"), "  /agent"));
     press(&mut app, "\x7f\x7f\x7f\x7f\x7fQq\x7f");
     assert!(!app.quit, "q is typed, not obeyed");
     let rows = screen(&mut app, 120, 40);
     assert_eq!(
         (rows[38].split("   ").next(), rows[39].as_str()),
-        (Some("  2 of 145 shown"), "  /Q"),
+        (Some("  2 of 146 shown"), "  /Q"),
         "whatever the case"
     );
     press(&mut app, "zzz");
     let rows = screen(&mut app, 120, 40);
-    assert!(rows[2..37].iter().all(|row| row.is_empty()) && rows[38].starts_with("  0 of 145 shown"), "{rows:#?}");
+    assert!(rows[2..37].iter().all(|row| row.is_empty()) && rows[38].starts_with("  0 of 146 shown"), "{rows:#?}");
     press(&mut app, "\x1b");
     assert!(screen(&mut app, 120, 40)[0].starts_with("  Inbox 9"));
 }
@@ -1098,9 +1105,10 @@ fn tab_after_agent_offers_its_functions_and_after_link_the_links_of_the_message_
     assert_eq!(foot(&mut app).1, ":agent reply");
     assert!(has(&mut app, "  :agent"));
     assert!(has(&mut app, "▌   reply [guidance]        write the body from the thread"));
+    assert!(has(&mut app, "    write <what to say>     write the body from your words alone"));
     assert!(has(&mut app, "    tidy                    clean up the body you wrote"));
     assert!(has(&mut app, "    link <n>                ask about a link; the agent opens nothing"));
-    press(&mut app, "\t\t");
+    press(&mut app, "\t\t\t");
     assert_eq!(foot(&mut app).1, ":agent link");
     press(&mut app, " \t");
     assert_eq!(foot(&mut app).1, ":agent link", "no message is open, so there is no link to offer");

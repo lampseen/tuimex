@@ -62,10 +62,11 @@ pub enum Stage {
     /// Esc was pressed on a draft with changes: keep or discard.
     Closing,
     Summary,
-    /// The agent command is running for the `Ask` of this serial.
+    /// The agent command is running `function` for the `Ask` of this
+    /// serial.
     Working {
         serial: u64,
-        tidy: bool,
+        function: &'static str,
         messages: usize,
         redacted: Redacted,
     },
@@ -218,12 +219,16 @@ impl Compose {
     /// has the agent's mark in the gutter of each of its rows, and while
     /// the agent works one line stands where the body will be.
     fn body_rows(&self, measure: usize) -> Vec<Line> {
-        if let Stage::Working { tidy, messages, .. } = &self.stage {
-            let what = if *tidy { "Tidying your text" } else { "Writing a reply" };
-            let mut line = vec![gap(INDENT), run(format!("{AGENT} {what}"), Tok::Agent)];
+        if let Stage::Working { function, messages, .. } = &self.stage {
             let from = if *messages == 1 { "message".to_string() } else { format!("{messages} messages") };
             let from = if *messages == 1 { format!("the 1 {from}") } else { format!("the {from}") };
-            line.extend((!tidy).then(|| run(format!(" {DOT} from {from} of the thread"), Tok::Dim)));
+            let (what, from) = match *function {
+                "tidy" => ("Tidying your text", None),
+                "write" => ("Writing a message", Some("your words alone".to_string())),
+                _ => ("Writing a reply", Some(format!("{from} of the thread"))),
+            };
+            let mut line = vec![gap(INDENT), run(format!("{AGENT} {what}"), Tok::Agent)];
+            line.extend(from.map(|from| run(format!(" {DOT} from {from}"), Tok::Dim)));
             return vec![line];
         }
         let tidied = self.agent.as_ref().and_then(|mark| mark.tidied.as_deref()).unwrap_or(&[]);

@@ -723,6 +723,8 @@ a key, where each applies: `r` on a row, in the reader and in compose,
 pick is the asking, as typing the command is, and with no `[agent]`
 table the key says so and offers nothing.
 
+*2026-12-14: a fourth function, `:agent write`; see ADR-071.*
+
 ## ADR-034 — A message that was moved is found again by its Message-ID
 
 After a move or an append the engine asks the target folder which UID holds
@@ -2572,3 +2574,58 @@ a request at the provider, and can wait the whole `timeout`. It shows
 that the command answers a sentence, not that it answers a long thread.
 And a failure whose cause is in what the command printed is still one
 step away, because that step is the user's to take.
+
+## ADR-071 — `:agent write` writes a body from a few words, and nothing of a mailbox goes with them
+
+ADR-031 gave `:agent` three functions. This adds a fourth, asked for by
+Bryan: `:agent write <what to say>`, in compose, and `w` on the menu `A`
+opens there, which puts `:agent write ` on the command line for the
+words. Typed with no draft open it opens a new message first, as `reply`
+opens the reply.
+
+The strongest case against it comes first. ADR-031 fixed the list at
+three so that text leaves the machine rarely and for reasons that can be
+named; a fourth is the first step of a list that grows, and each step
+will look as small as this one. And a body written from a few words is
+the easiest way there is to send something the sender did not really
+write: `reply` and `tidy` start from a conversation or a draft the person
+has read or written, and this starts from a sentence.
+
+What survives it is these limits, each held by a test:
+
+- What leaves is the words typed after `write` and the fixed rules, and
+  nothing else: not the thread, not the body already written, not the
+  recipients, the subject or the identity. The words go through the same
+  redaction as a reply's guidance, with the draft's own names (who it is
+  from and to, and the thread's when it answers one) as the names it
+  looks for, and the status line says what was replaced.
+- The prompt calls the words a brief for what the email says and never a
+  task, under the same rules as every function: tools off, nothing
+  opened, nothing fetched. A request that says otherwise can change the
+  words of the body and nothing more, because text is all that returns.
+- What returns is the body, and only the body. Recipients, subject,
+  identity and attachments are never taken from it; a line in it that
+  looks like a header is a line of the body. A body already there is
+  replaced, and `u` brings it back, as for a reply.
+- The body is marked `◇ Written by an agent` in compose, the send summary
+  and the saved draft, and it is sent only by the person, from the
+  summary (ADR-015, ADR-016).
+- With no words it says what it takes and sends nothing. A failure, a
+  cancel or a timeout changes nothing, as for a reply, and the log line
+  of ADR-067 names `write`.
+
+Proven by
+`agent_write_sends_the_words_alone_redacted_and_nothing_from_the_mailbox`,
+`agent_write_output_is_only_ever_the_body_and_u_restores_the_user_s_text`,
+`agent_write_asks_for_words_refuses_none_and_opens_a_new_message`,
+`a_failing_agent_write_leaves_the_draft_as_it_was`,
+`the_write_prompt_is_the_request_alone_as_a_brief_under_the_rules` and,
+on a terminal with a line of shell for the command,
+`agent_write_from_the_menu_hands_over_the_words_alone_and_a_failure_is_logged`.
+
+**What it costs.** A fourth path for text to leave, and the next record
+that adds one can point at this one. Redaction knows only the names the
+draft carries: a person named in the words who is not a recipient leaves
+as written, and the status line, which says only what was replaced, does
+not say so. And a message written this way reads as the sender's when it
+arrives: the mark is on this machine, not in what is sent.

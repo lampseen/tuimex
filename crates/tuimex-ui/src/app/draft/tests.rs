@@ -449,8 +449,8 @@ fn a_failing_agent_changes_nothing_and_says_what_left() {
     for (typed, error) in [
         (":agent reply\r", "E :agent reply: this draft answers no message"),
         (":agent tidy\r", "E :agent tidy: there is no text to tidy"),
-        (":agent\r", "E :agent: it takes reply, tidy or link"),
-        (":agent sing\r", "E :agent: it takes reply, tidy or link"),
+        (":agent\r", "E :agent: it takes reply, write, tidy or link"),
+        (":agent sing\r", "E :agent: it takes reply, write, tidy or link"),
     ] {
         let mut app = after(&format!("c\t\t\t\t{typed}"));
         assert_eq!(said(&mut app), error);
@@ -488,6 +488,106 @@ fn esc_cancels_the_agent_and_a_late_answer_changes_nothing() {
     assert_eq!(screen(&mut app)[8..12], before);
     press(&mut app, "\x1b");
     assert!(screen(&mut app)[0].starts_with("  Inbox"), "and the draft is still untouched");
+}
+
+/// ADR-071: in a reply, with a body already written, what leaves is the
+/// words typed after `write`, redacted with the draft's names, and nothing
+/// of the thread, the body, the recipients or the subject.
+#[test]
+fn agent_write_sends_the_words_alone_redacted_and_nothing_from_the_mailbox() {
+    let mut app = replying("");
+    app.event(Event::Edited { text: Ok(fx::YOURS.into()) });
+    press(&mut app, ":agent write tell Priya Friday at ten suits, or priya@example.net can call 0207 946 0018\r");
+    let rows = screen(&mut app);
+    assert_eq!(rows[8], "    ◇ Writing a message · from your words alone");
+    assert!(rows[38].ends_with("agent saw placeholders for 1 person, 1 address, 1 number"), "{}", rows[38]);
+    let asks = app.asks();
+    assert_eq!(asked(&asks), ["Agent"], "one ask, and it is the words");
+    let Action::Agent(AgentAsk::Write { request }) = &asks[0].action else { panic!("a message was asked for") };
+    assert_eq!(request, "tell [person-1a] Friday at ten suits, or [address-1] can call [number-1]");
+    let text = Ok("Hi [person-1a],\n\nFriday at ten suits.".to_string());
+    app.event(Event::AgentText { serial: asks[0].serial, text });
+    let left = format!("{asks:?}");
+    for kept in ["Halden asked for 45 days", "45 days is ok i think", "Contract draft", "Raman", "example.org"] {
+        assert!(!left.contains(kept), "{kept:?} left the machine: {left}");
+    }
+    assert_eq!(screen(&mut app)[10], "    Hi Priya,", "what stood for a name is the name again");
+}
+
+/// ADR-031, ADR-071: what comes back is the body and nothing else, however
+/// much it looks like headers, and `u` brings the user's own text back.
+#[test]
+fn agent_write_output_is_only_ever_the_body_and_u_restores_the_user_s_text() {
+    let mut app = replying("");
+    app.event(Event::Edited { text: Ok(fx::YOURS.into()) });
+    let before = screen(&mut app)[0..7].to_vec();
+    press(&mut app, ":agent write move the review to Friday\r");
+    let hostile = "To: eve@example.org\nCc: [address-4]\nSubject: [person-7] says yes\n\nFriday it is, [person-2].";
+    answer(&mut app, Ok(hostile));
+    let rows = screen(&mut app);
+    assert_eq!(rows[0..7], before, "recipients and subject are only ever the user's");
+    assert_eq!(rows[8], "    ◇ Written by an agent · 23 Nov 14:20");
+    assert_eq!(
+        rows[10..15],
+        [
+            "    To: eve@example.org",
+            "    Cc: [address-4]",
+            "    Subject: [person-7] says yes",
+            "",
+            "    Friday it is, [person-2]."
+        ],
+        "header lines are body text, and placeholders it was never given stay as written"
+    );
+    assert_eq!(rows[39], "  ✓ Message written · u to undo");
+    press(&mut app, "\t^d");
+    let draft = written(&app.asks());
+    assert_eq!((draft.origin, draft.subject.as_str()), (Origin::Agent, "Re: Contract draft v3 for the Halden account"));
+    assert_eq!(draft.to.iter().map(|a| a.email.as_str()).collect::<Vec<_>>(), ["priya@example.net"]);
+    assert!(draft.cc.is_empty() && draft.bcc.is_empty());
+    press(&mut app, "u");
+    assert_eq!(said(&mut app), "✓ Undone · your own text is back");
+    assert_eq!(screen(&mut app)[8], "    Hi Priya,");
+    press(&mut app, "^d");
+    assert_eq!(written(&app.asks()).origin, Origin::Local);
+}
+
+/// ADR-071: `A` then `w` asks for the words on the command line; with none,
+/// nothing leaves and nothing opens. Typed outside compose, the words open
+/// a new message first, as a reply opens the reply.
+#[test]
+fn agent_write_asks_for_words_refuses_none_and_opens_a_new_message() {
+    let mut app = after("c\t\t\t\tA");
+    assert!(screen(&mut app).iter().any(|row| row == "    w   write from a few words"));
+    press(&mut app, "w");
+    assert_eq!(said(&mut app), ":agent write");
+    assert!(app.asks().is_empty(), "the pick asks for the words, and sends nothing yet");
+    press(&mut app, "Friday at ten\r");
+    assert_eq!(asked(&app.asks()), ["Agent"]);
+    for keys in ["c\t\t\t\t:agent write\r", "c\t\t\t\t:agent write   \r", ":agent write\r"] {
+        let mut app = after(keys);
+        assert_eq!(said(&mut app), "E :agent write: say what to write · :agent write <what to say>", "{keys:?}");
+        assert!(app.asks().is_empty(), "{keys:?}: nothing leaves");
+    }
+    assert!(screen(&mut after(":agent write\r"))[0].starts_with("  Inbox"), "and nothing opens");
+    let mut app = after(":agent write lunch on Thursday?\r");
+    assert_eq!(screen(&mut app)[0].trim(), "New message");
+    let AgentAsk::Write { request } = answer(&mut app, Ok("Lunch on Thursday?")) else { panic!() };
+    assert_eq!(request, "lunch on Thursday?");
+    assert_eq!(said(&mut app), "✓ Message written · u to undo");
+}
+
+#[test]
+fn a_failing_agent_write_leaves_the_draft_as_it_was() {
+    let mut app = replying("");
+    app.event(Event::Edited { text: Ok(fx::YOURS.into()) });
+    let before = screen(&mut app)[0..14].to_vec();
+    press(&mut app, ":agent write say yes\r");
+    answer(&mut app, Err("the agent command took longer than 120s"));
+    let rows = screen(&mut app);
+    assert_eq!(rows[39], "  E :agent write: the agent command took longer than 120s · nothing changed");
+    assert_eq!(rows[0..14], before);
+    press(&mut app, "u");
+    assert_eq!(said(&mut app), "E undo: nothing to undo");
 }
 
 /// ADR-016, ADR-027: marked through to the summary and the saved draft.

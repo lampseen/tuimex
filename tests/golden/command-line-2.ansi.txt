@@ -3,7 +3,7 @@
 {fg}  {fg b}Commands{fg}                                                                                                              
 {acc bg=sel}▌{fg bg=sel}   archive                 {dim bg=sel}archive what is selected{fg bg=sel}                                                                    
 {fg}    account [name]          {dim}show one account only; alone, every account{fg}                                                 
-{fg}    agent reply|tidy|link   {dim}reply, tidy or link: hand text to the agent{fg}                                                 
+{fg}    agent reply|write|tidy|link{dim}reply, write, tidy or link: hand text to the agent{fg}                                       
 {fg}                                                                                                                        
 {fg}  {dim}2 of 24 ·{fg} thread of 5                                                                     sending in 6s{dim} · {err}1 not sent{fg}  
 {fg}  :archive{bg bg=acc} {fg}                                                                                                             

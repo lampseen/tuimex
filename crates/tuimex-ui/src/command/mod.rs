@@ -31,10 +31,11 @@ pub const COMMANDS: &[Command] = &[
     c("account", "[name]", "show one account only; alone, every account"),
     Command {
         name: "agent",
-        args: "reply|tidy|link",
-        does: "reply, tidy or link: hand text to the agent",
+        args: "reply|write|tidy|link",
+        does: "reply, write, tidy or link: hand text to the agent",
         choices: &[
             c("reply", "[guidance]", "write the body from the thread"),
+            c("write", "<what to say>", "write the body from your words alone"),
             c("tidy", "", "clean up the body you wrote"),
             c("link", "<n>", "ask about a link; the agent opens nothing"),
         ],

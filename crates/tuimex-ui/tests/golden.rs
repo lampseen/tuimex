@@ -40,7 +40,7 @@ const ASCII_16: &str = "ascii-16";
 /// Every output of mail this test can draw; the calendar's are listed in
 /// `calendar`. `no_output_goes_undrawn` fails when the design has one that
 /// is in neither.
-const DRAWN: [&str; 105] = [
+const DRAWN: [&str; 109] = [
     "places-0",
     "places-1",
     "places-2",
@@ -88,6 +88,10 @@ const DRAWN: [&str; 105] = [
     "compose-agent-working",
     "compose-agent-reply",
     "compose-agent-tidy",
+    "compose-agent-write-working",
+    "compose-agent-write",
+    "agent-write-0",
+    "agent-write-1",
     "agent-reply-0",
     "agent-reply-1",
     "agent-reply-2",
@@ -873,6 +877,12 @@ fn writing(name: &str, width: usize, height: usize) -> Option<Vec<Line>> {
         app.event(Event::AgentText { serial: asked.serial, text });
     };
     let reply = ":agent reply agree to 45 days";
+    // The user's own new message, answering nothing, with no body yet.
+    let new = |typed: &str| {
+        let mail = fx::inbox().into_iter().chain([fx::own_new("")]).collect();
+        open(mail, minutes(1), true, &format!("\t\t\t\t\t{typed}"))
+    };
+    let write = format!(":agent write {}\r", fx::WRITE_ASKED);
     Some(match name {
         "compose" => {
             let mail = usual_mail().into_iter().chain([fx::agent_draft()]).collect();
@@ -907,6 +917,14 @@ fn writing(name: &str, width: usize, height: usize) -> Option<Vec<Line>> {
             answer(&mut app, Ok(fx::AGENT_TIDIED));
             app.lines(width, height)
         }
+        "compose-agent-write-working" => new(&write).lines(width, height),
+        "compose-agent-write" => {
+            let mut app = new(&write);
+            answer(&mut app, Ok(&fx::AGENT_WRITTEN.replace("Priya", "[person-1a]")));
+            app.lines(width, height)
+        }
+        "agent-write-0" => compose_strip(&mut new(&format!("Aw{}", fx::WRITE_ASKED))),
+        "agent-write-1" => compose_strip(&mut new(":agent write\r")),
         "agent-reply-0" => compose_strip(&mut own("", true, reply)),
         "agent-reply-1" => compose_strip(&mut own("", true, &format!("{reply}\r"))),
         "agent-reply-2" => {
@@ -920,9 +938,9 @@ fn writing(name: &str, width: usize, height: usize) -> Option<Vec<Line>> {
             compose_strip(&mut app)
         }
         "agent-failed-1" => compose_strip(&mut own(fx::YOURS, false, ":agent tidy\r")),
-        "agent-menu-2" => compose_strip_over(&mut own(fx::YOURS, true, "A"), 4),
-        // The panel is its blank row, its title and the three functions.
-        "agent-completion-0" => compose_strip_over(&mut own(fx::YOURS, true, ":agent \t"), 5),
+        "agent-menu-2" => compose_strip_over(&mut own(fx::YOURS, true, "A"), 5),
+        // The panel is its blank row, its title and the four functions.
+        "agent-completion-0" => compose_strip_over(&mut own(fx::YOURS, true, ":agent \t"), 6),
         _ => return reading(name, width, height),
     })
 }
@@ -1150,7 +1168,14 @@ fn send_summary() {
 
 #[test]
 fn compose_agent() {
-    ["working", "reply", "tidy"].iter().for_each(|step| both(&format!("compose-agent-{step}")));
+    ["working", "reply", "tidy", "write-working", "write"]
+        .iter()
+        .for_each(|step| both(&format!("compose-agent-{step}")));
+}
+
+#[test]
+fn agent_write() {
+    steps("agent-write", 2);
 }
 
 #[test]
