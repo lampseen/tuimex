@@ -42,6 +42,15 @@ pub struct Desk<B> {
     running: Option<Cancel>,
 }
 
+/// One log line for a run that failed: the function, how it failed and its
+/// exit status. What the command printed is text made from mail, and is
+/// in no line (ADR-067). A cancel is the user's doing, and not a failure.
+fn log_failure(function: &str, (kind, status): (&str, Option<i32>)) {
+    if kind != "cancelled" {
+        tracing::warn!(function, kind, ?status, "the agent command failed; `tuimex doctor --agent` tries it");
+    }
+}
+
 /// The `[agent]` table as the engine takes it.
 pub fn agent(table: Option<&config::AgentCommand>, cache: &Path) -> anyhow::Result<Option<Agent>> {
     let Some(table) = table else { return Ok(None) };
@@ -206,6 +215,9 @@ impl<B> Desk<B> {
                 AgentAsk::Tidy { body } => agent::tidy(agent, body, cancel),
             };
             let cancelled = matches!(result, Err(AgentError::Cancelled));
+            if let Err(error) = &result {
+                log_failure(function, error.kind());
+            }
             (!cancelled).then(|| Event::AgentText { serial, text: result.map_err(|e| e.to_string()) })
         });
     }
@@ -230,7 +242,9 @@ impl<B> Desk<B> {
         // Not stopped by Esc: the question it joins is answered without it.
         self.start("link", serial, move |agent, cancel| {
             let said = agent::advise_link(agent, &assessed.url, &shown, &assessed.warnings, &redacted.text, cancel);
-            let advice = said.map_err(|e| e.to_string()).and_then(|text| {
+            let answered = said.is_ok();
+            let advice = said.inspect_err(|e| log_failure("link", e.kind())).map_err(|e| e.to_string());
+            let advice = advice.and_then(|text| {
                 let line = redacted.restore(text.lines().next().unwrap_or_default());
                 let line: String = line.chars().filter(|c| !c.is_control()).collect();
                 let (advice, why) = line.split_once(':').ok_or("the agent's answer was not advice")?;
@@ -240,6 +254,9 @@ impl<B> Desk<B> {
                     .then(|| (advice, why.trim().to_string()))
                     .ok_or_else(|| "the agent's answer was not advice".to_string())
             });
+            if answered && advice.is_err() {
+                log_failure("link", ("not-advice", None));
+            }
             Some(match advice {
                 Ok((advice, why)) => Event::AgentAdvice { serial, advice, why },
                 Err(reason) => Event::ActionFailed { serial, reason, hint: String::new() },

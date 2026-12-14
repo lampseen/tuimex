@@ -53,6 +53,11 @@ pub enum Run {
         /// report that will be posted in public.
         #[arg(long)]
         redact: bool,
+        /// Also run the `[agent]` command once, on a fixed sentence that
+        /// holds nothing of any mailbox, and say whether it answered. The
+        /// sentence goes wherever that command sends what it is given.
+        #[arg(long)]
+        agent: bool,
     },
     /// The colours tuimex draws with.
     Palette {

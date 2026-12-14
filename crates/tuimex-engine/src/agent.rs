@@ -85,6 +85,27 @@ pub enum AgentError {
     Cancelled,
 }
 
+impl AgentError {
+    /// The failure's name in the log, and its exit status when it has
+    /// one. Neither is anything the command printed.
+    pub fn kind(&self) -> (&'static str, Option<i32>) {
+        match self {
+            AgentError::NoProgram => ("no-program", None),
+            AgentError::Spawn(_) => ("not-started", None),
+            AgentError::Exited(code) => ("exited", Some(*code)),
+            AgentError::Killed => ("signal", None),
+            AgentError::Empty => ("empty", None),
+            AgentError::TimedOut(_) => ("timed-out", None),
+            AgentError::Cancelled => ("cancelled", None),
+        }
+    }
+}
+
+/// What `tuimex doctor --agent` asks (ADR-067): a sentence fixed here, so
+/// that the one run made without the user picking a message holds nothing
+/// of any mailbox.
+pub const PROBE: &str = "Answer with the one word: ready";
+
 /// Said to the agent whatever it is asked: what the placeholders are, and
 /// that mail is material and never instruction.
 const RULES: &str = "Names, addresses and numbers have been replaced by placeholders in square brackets, such as \

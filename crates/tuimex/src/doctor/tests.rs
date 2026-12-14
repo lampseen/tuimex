@@ -42,15 +42,20 @@ struct Case<'a> {
 impl Case<'_> {
     /// Whether nothing was wrong, and what was printed.
     fn run(&self) -> (bool, String) {
-        self.go(false)
+        self.go(false, false)
+    }
+
+    /// As `--agent` prints it.
+    fn asked(&self) -> (bool, String) {
+        self.go(false, true)
     }
 
     /// As `--redact` prints it, with the scratch root for a home.
     fn redacted(&self) -> (bool, String) {
-        self.go(true)
+        self.go(true, false)
     }
 
-    fn go(&self, redact: bool) -> (bool, String) {
+    fn go(&self, redact: bool, agent: bool) -> (bool, String) {
         let dirs = dirs(self.root);
         let env = |key: &str| match key {
             "PATH" => Some(self.path.clone()),
@@ -71,6 +76,7 @@ impl Case<'_> {
             env: &env,
             pictures: "pictures: not asked, as this is not a terminal".to_string(),
             redact,
+            agent,
         };
         let mut printed = Vec::new();
         let fine = doctor.run(&mut |line| printed.push(line));
@@ -320,7 +326,7 @@ fn case_of<'a>(case: &Case<'a>) -> Case<'a> {
 }
 
 #[test]
-fn the_agent_command_is_found_and_never_run_and_a_custom_one_is_not_vouched_for() {
+fn the_agent_command_is_found_and_run_only_when_asked_and_a_custom_one_is_not_vouched_for() {
     let root = scratch("doctor-agent");
     let keyring = MemoryKeyring::default();
     keyring.set("work", &Secret::new(PASSWORD.into())).unwrap();
@@ -358,6 +364,45 @@ fn the_agent_command_is_found_and_never_run_and_a_custom_one_is_not_vouched_for(
     config(&root, WORK);
     assert!(case.run().1.contains("  note   no [agent] table in the config, so there is no `:agent`"));
     assert!(!root.join("ran").exists(), "doctor ran a program it was only to find");
+
+    // ADR-067: asked, it is run once, as `:agent` runs it, on the fixed
+    // sentence; and a failure is said by its kind, with nothing it printed.
+    let stand_in = |program: &str, script: &str| {
+        fs::write(bin_dir.join(program), format!("#!/bin/sh\n{script}\n")).unwrap();
+        fs::set_permissions(bin_dir.join(program), fs::Permissions::from_mode(0o755)).unwrap();
+    };
+    stand_in("claude", "pwd > ../../there; printf '%s\\n' \"$@\" > ../../words; cat > ../../saw; echo ready");
+    config(&root, &format!("{WORK}\n[agent]\nuse = \"claude\"\n"));
+    let (fine, printed) = case.asked();
+    assert!(fine, "{printed}");
+    let found = format!("  ok     `:agent` uses the built-in claude, found at {}/claude\n", bin_dir.display());
+    let answered = "  ok     asked once, with a fixed sentence and nothing from any mailbox, it answered in ";
+    assert!(printed.contains(&found) && printed.contains(answered), "{printed}");
+    let dir = root.join("cache/agent");
+    assert_eq!(fs::read_to_string(root.join("saw")).unwrap(), tuimex_engine::agent::PROBE, "nothing else was sent");
+    assert_eq!(
+        fs::read_to_string(root.join("words")).unwrap().lines().collect::<Vec<_>>(),
+        tuimex_engine::agent::CLAUDE[1..]
+    );
+    assert_eq!(
+        Path::new(fs::read_to_string(root.join("there")).unwrap().trim()).canonicalize().unwrap(),
+        dir.canonicalize().unwrap()
+    );
+    assert_eq!(fs::metadata(&dir).unwrap().permissions().mode() & 0o777, 0o700);
+    fs::remove_file(root.join("saw")).unwrap();
+    assert!(case.run().1.contains("found at") && !root.join("saw").exists(), "not asked, it is not run");
+
+    stand_in("claude", "cat > /dev/null; echo PRINTED-OUT; echo PRINTED-ERR >&2; exit 3");
+    let (fine, printed) = case.asked();
+    let failed = "  WRONG  asked once, with a fixed sentence and nothing from any mailbox: the agent command exited with 3\n         \
+                  to read what it says, run it yourself: echo ready | claude -p --tools '' --strict-mcp-config";
+    assert!(!fine && printed.contains(failed), "{printed}");
+    assert!(!printed.contains("PRINTED"), "what the command printed was shown: {printed}");
+    stand_in("my-agent", "exec sleep 30");
+    config(&root, &format!("{WORK}\n[agent]\ncommand = [\"my-agent\", \"two words\"]\ntimeout = \"1s\"\n"));
+    let (fine, printed) = case.asked();
+    assert!(!fine && printed.contains("mailbox: the agent command took longer than 1s\n"), "{printed}");
+    assert!(printed.contains("run it yourself: echo ready | my-agent 'two words'"), "{printed}");
 
     // A file that is there and may not be executed is not a program.
     fs::set_permissions(bin_dir.join("vi"), fs::Permissions::from_mode(0o644)).unwrap();

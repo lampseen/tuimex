@@ -540,6 +540,28 @@ fn the_agent_s_advice_arrives_under_a_question_already_asked() {
     assert!(!saw.contains("Example Bank") && !saw.contains("Robin"), "a name from the headers left the machine: {saw}");
 }
 
+/// ADR-067: an agent command that fails leaves one line in the log, with
+/// the function, how it failed and its exit status; and what it printed,
+/// on either stream, is in neither the log nor anything drawn.
+#[test]
+fn a_failed_agent_command_is_logged_by_its_kind_and_status_and_never_by_what_it_printed() {
+    let home = scratch_home("agent-failed");
+    let script = "cat > /dev/null; echo PRINTED-OUT; echo PRINTED-ERR >&2; exit 7";
+    fs::create_dir_all(home.join(".config/tuimex")).unwrap();
+    let config = format!("[agent]\ncommand = [\"sh\", \"-c\", \"{script}\"]\n");
+    fs::write(home.join(".config/tuimex/config.toml"), config).unwrap();
+    let env = [("ON_PTY_STEPS", ","), ("ON_PTY_PAUSE", "1")];
+    let out = on_a_pty(&home, "jjjjjj\r,:agent link 1\r,n,\x1b,:q\r", &["--fixtures"], &env);
+    let screen = String::from_utf8(out.stdout).unwrap();
+    assert_eq!(out.status.code(), Some(0), "the terminal showed {screen:?}");
+    assert!(visible(&screen).contains("the agent command exited with 7"), "{screen:?}");
+    let log = fs::read_to_string(home.join(".local/state/tuimex/tuimex.log")).unwrap();
+    let line = log.lines().find(|line| line.contains("the agent command failed")).unwrap_or_else(|| panic!("{log}"));
+    assert!(line.contains("WARN") && line.contains("`tuimex doctor --agent` tries it"), "{line}");
+    assert!(line.contains("function=\"link\" kind=\"exited\" status=Some(7)"), "{line}");
+    assert!(!log.contains("PRINTED") && !screen.contains("PRINTED"), "what the command printed was kept: {log}");
+}
+
 /// Keys typed while tuimex starts are in the terminal's queue before it is
 /// in raw mode, where Enter is a line feed. They are read in order once it
 /// is up, and the Enter opens the message the six `j` moved to.

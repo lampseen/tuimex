@@ -3,7 +3,7 @@ use std::time::{Duration, Instant};
 
 use tuimex_core::Warning;
 
-use super::{Agent, AgentError, CLAUDE, Cancel, advise_link, preset, reply, run, tidy};
+use super::{Agent, AgentError, CLAUDE, Cancel, PROBE, advise_link, preset, reply, run, tidy};
 
 /// An empty directory of this test's own under the build directory.
 fn scratch(name: &str) -> PathBuf {
@@ -63,6 +63,27 @@ fn a_command_that_fails_is_an_error_saying_how_and_never_what_it_printed() {
     assert!(said(run(&missing, "", &Cancel::default())).starts_with("the agent command could not be started: "));
     let nothing = Agent { command: Vec::new(), ..fake("nothing", "") };
     assert_eq!(said(run(&nothing, "", &Cancel::default())), "[agent] command names no program");
+}
+
+/// ADR-067: what the log says of a failure is its kind and its exit
+/// status, and what `doctor --agent` sends is this sentence and no other.
+#[test]
+fn each_failure_has_a_kind_for_the_log_and_only_an_exit_has_a_status() {
+    let kind = |agent: Agent| run(&agent, "", &Cancel::default()).unwrap_err().kind();
+    assert_eq!(kind(fake("kind-exit", "echo half a reply; exit 7")), ("exited", Some(7)));
+    assert_eq!(kind(fake("kind-signal", "kill -9 $$")), ("signal", None));
+    assert_eq!(kind(fake("kind-empty", "cat >/dev/null")), ("empty", None));
+    assert_eq!(
+        kind(Agent { timeout: Duration::from_millis(100), ..fake("kind-slow", "exec sleep 30") }),
+        ("timed-out", None)
+    );
+    assert_eq!(
+        kind(Agent { command: vec!["/nonexistent/agent".into()], ..fake("kind-missing", "") }),
+        ("not-started", None)
+    );
+    assert_eq!(kind(Agent { command: Vec::new(), ..fake("kind-nothing", "") }), ("no-program", None));
+    assert_eq!(AgentError::Cancelled.kind(), ("cancelled", None));
+    assert_eq!(PROBE, "Answer with the one word: ready");
 }
 
 #[test]

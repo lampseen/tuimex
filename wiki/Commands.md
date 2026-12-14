@@ -6,7 +6,7 @@
 |---|---|
 | `tuimex` | open the mail; with no config, on a terminal, `tuimex setup` first |
 | `tuimex setup` | add an account, sign in again to one, accept a server's new certificate, or rename an account |
-| `tuimex doctor [--redact]` | check every account end to end, and this machine. Changes nothing; exits non-zero when something is wrong. `--redact` prints the same report with account names, addresses, hosts, certificate fingerprints and the home directory replaced by placeholders, for posting in public |
+| `tuimex doctor [--redact] [--agent]` | check every account end to end, and this machine. Changes nothing; exits non-zero when something is wrong. `--agent` also runs the `[agent]` command once, on a fixed sentence with nothing from any mailbox in it, and says whether it answered: that sentence goes to the command's provider. `--redact` prints the same report with account names, addresses, hosts, certificate fingerprints and the home directory replaced by placeholders, for posting in public |
 | `tuimex sync [--account A]` | bring every account, or one, up to date with its server once, and exit |
 | `tuimex palette import <file>` | write a palette from a Ghostty or Alacritty theme file, for `ui.palette` to name |
 | `tuimex --version` | the version |

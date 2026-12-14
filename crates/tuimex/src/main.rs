@@ -48,7 +48,7 @@ fn main() -> Result<ExitCode> {
             let done = setup::command(args.config.as_deref())?;
             return Ok(if done { ExitCode::SUCCESS } else { ExitCode::FAILURE });
         }
-        Some(cli::Run::Doctor { redact }) => return doctor::command(args.config.as_deref(), *redact),
+        Some(cli::Run::Doctor { redact, agent }) => return doctor::command(args.config.as_deref(), *redact, *agent),
         // Handled below, once the directories are known.
         Some(cli::Run::Palette { .. }) | None => {}
     }

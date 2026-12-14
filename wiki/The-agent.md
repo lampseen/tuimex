@@ -26,7 +26,34 @@ by itself: `nothing is sent until you pick`.
 
 `Esc` cancels a request that is running, and nothing changes. A command
 that fails, prints nothing or runs past its time changes nothing either,
-and the error says how it failed, never what it printed.
+and the error says how it failed, never what it printed. The same goes
+into the log as one line: the function, how it failed, and the exit
+status. What the command printed is made from your mail, and is kept
+nowhere.
+
+### When it does not work
+
+```
+tuimex doctor --agent
+```
+
+runs the `[agent]` command once, the way `:agent` does: in the same
+directory, with the same `timeout`. It is run only when you give the
+flag, because it sends something: one fixed sentence, `Answer with the
+one word: ready`, with nothing from any mailbox in it, to wherever the
+command sends text (Anthropic, with `use = "claude"`). Doctor then says
+how long the answer took, or how the command failed and the line to type
+to see what it says for yourself:
+
+```
+  ok     `:agent` uses the built-in claude, found at /home/you/.local/bin/claude
+  ok     asked once, with a fixed sentence and nothing from any mailbox, it answered in 1.2s
+```
+
+```
+  WRONG  asked once, with a fixed sentence and nothing from any mailbox: the agent command exited with 1
+         to read what it says, run it yourself: echo ready | claude -p --tools '' …
+```
 
 ### What leaves the machine, and when
 
@@ -93,7 +120,8 @@ after `timeout`, 120 seconds unless the config says otherwise.
 
 No test runs the real Claude CLI, because running it sends text to a
 provider. The arguments are held by a test; that the program behaves as
-its help says is not. See [What is proven](What-is-proven).
+its help says is not, beyond one run by hand. See
+[What is proven](What-is-proven).
 
 Without an `[agent]` table there is no `:agent` command at all, `A` says
 what is missing, and nothing leaves.

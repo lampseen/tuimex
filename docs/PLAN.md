@@ -692,7 +692,7 @@ from the first byte, then STARTTLS.
 
 `tuimex doctor` checks each account end to end (connect, sign in, list, a
 no-op SMTP session), the keyring, `gpg`, `$EDITOR`, the terminal's image
-protocol, the `[agent]` command (found, never run) and file modes under
+protocol, the `[agent]` command (found, and run only with `--agent`, ADR-067) and file modes under
 every directory tuimex owns, and prints what it found. It exits non-zero
 when something that stops tuimex working is wrong; what is only worth
 knowing is a note.
