@@ -2322,6 +2322,68 @@ cells to what was drawn there, which every screen that wants the pointer
 has to keep true; a test walks the list's at every size. Behaviour inside
 tmux and on macOS is **unverified**.
 
+## ADR-066 — CodeQL reads the code that ships, and not the tests
+
+CodeQL runs from `.github/workflows/codeql.yml` with the configuration in
+`.github/codeql/config.yml`, which leaves out every `tests.rs` and
+everything under a `tests/` directory. It replaces GitHub's default
+setup, which reads every file and has no place to say otherwise.
+
+The strongest argument against is that test code is where a real secret
+is most likely to be pasted: someone chasing a failure against their own
+account puts its password in a test for one run and commits it. The
+scanner was the only check that read a test for that, since secret
+scanning is not turned on here, and it now reads none. The answer is
+what the scanner actually found there. On 2026-11-25 `main` had 55 open
+alerts and all 55 were in tests: 28 of `rust/cleartext-logging`, an
+assertion's message printing a variable named `account` or `secret`, and
+27 of `rust/hard-coded-cryptographic-value`, a made-up password handed
+to a stand-in server. The rules match names, and a test that checks a
+secret stays out of a file has to hold one and say which account it
+belongs to. Pull request #8 was held three times on 23 such alerts, each
+dismissed by hand and cleared only at the next push (#10). A check that
+every test of ADR-010 trips is one whose alerts are dismissed unread,
+and that would hide a real one as surely as not scanning. Keeping the
+scan and triaging was the other choice in #10; Bryan chose this one.
+
+What the rest of the setup is, and why:
+
+- **Three languages: `actions`, `javascript-typescript` and `rust`.**
+  Default setup also read `python`, but the only Python here is the
+  helpers under `crates/tuimex/tests/`, which the configuration leaves
+  out, and CodeQL fails a language it finds no code in. Python outside
+  the tests puts `python` back in the matrix.
+- **Nothing is built** (`build-mode: none`). CodeQL honours
+  `paths-ignore` for Rust only when it reads the source without a build,
+  so the build mode is what makes the configuration mean anything.
+- **It runs on every pull request to `main`, every push to it and
+  weekly**, with no path filter. The ruleset's code scanning rule holds a
+  pull request until CodeQL has reported on it, and a workflow that
+  skips a markdown-only change leaves that pull request waiting for
+  good, which is why `ci.yml` skips its jobs and never its workflow.
+- **The ruleset does not change.** Its code scanning rule names the tool
+  `CodeQL` and not a job, and a workflow reports under that tool as
+  default setup did.
+
+Alerts in code that ships are untouched by this. Printing an account's
+name in `tuimex sync` or setup trips the same rule, and is still
+reviewed and dismissed one alert at a time, with its reason; no query is
+filtered out, because a filter would hide a real leak of that kind in
+the code that ships.
+
+Held by `the_jobs_that_read_prose_are_not_skipped_for_prose_and_every_job_has_a_time_limit`,
+which gives the workflow's job a time limit like every other. Nothing
+here holds what CodeQL reads; that is unproven until the workflow first
+runs on GitHub, and is seen in which files its alerts name.
+
+**What it costs.** A leak that exists only in test code is no longer
+reported, and that includes the Python helpers under
+`crates/tuimex/tests/`, which are no longer read at all. Alerts in the
+code that ships are still triaged one by one, as before. And the
+workflow is this repository's to keep current: default setup chose its
+own languages and moved with CodeQL, and a language added here now
+needs a line in the matrix, or it is not scanned.
+
 ## ADR-068 — An account's folders are filled by role: the Inbox first, the Archive last
 
 A pass over an account filled its folders in the order the server listed

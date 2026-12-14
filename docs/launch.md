@@ -119,13 +119,16 @@ only on public repositories.
   gh api repos/lampseen/tuimex/code-scanning/default-setup --jq '{state,languages,schedule}'
   ```
 
-  **See** `configured` and the languages GitHub chose. `rust` is not among
-  them, and the API did not take it as a value when it was asked for, so
-  **CodeQL does not scan the Rust code**: what it reads here is the
-  workflows, `design/tui.js` and the Python helpers of the tests. Rust
-  would be added under Settings → Code security, in the browser. *Not
-  done.* No document may say the Rust is scanned until that answer names
-  `rust`.
+  **See** `configured` and the languages GitHub chose. At first `rust`
+  was not among them, and the API did not take it as a value when it was
+  asked for. *It was added afterwards: on 2026-12-14 the answer named
+  `rust` too, with the setup last changed on 2026-11-24.*
+
+  *Replaced by `.github/workflows/codeql.yml` (ADR-066), which reads the
+  code that ships and not the tests. Default setup is turned off for it:
+  GitHub takes no workflow's results while default setup is on. The
+  ruleset's code scanning rule names the tool, not a job, so it is
+  unchanged.*
 
 ## 5. Seed the wiki
 

@@ -302,6 +302,7 @@ itself.
 | **`notify-send` and `osascript`** | no test runs either: tests check the argument list each would be given. That a notification service shows the summary as plain text is what the freedesktop specification says, not something a test has seen |
 | **The system's opener** | tests check what would be handed to it, and never start a browser or a viewer |
 | **A long mailbox** | drawing, filtering and start-up over 50,000 and 150,000 messages are measured by tests run by hand, not by `make check` |
+| **What CodeQL reads** | [`codeql.yml`](https://github.com/lampseen/tuimex/blob/main/.github/workflows/codeql.yml) scans the workflows, the JavaScript and the Rust on every pull request, every push to `main` and weekly, and a pull request with a high or critical alert cannot merge. Its [configuration](https://github.com/lampseen/tuimex/blob/main/.github/codeql/config.yml) leaves out every `tests.rs` and everything under a `tests/` directory, the Python test helpers among them, so a leak that is only in test code is not reported. No test checks which files it reads, and it has not yet run on GitHub |
 
 The by-hand script for the first four is
 [`docs/testing.md`](https://github.com/lampseen/tuimex/blob/main/docs/testing.md).

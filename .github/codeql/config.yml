@@ -1,0 +1,15 @@
+# What CodeQL reads: the code that ships, and not the tests (ADR-066).
+#
+# A test hands a stand-in server a made-up password and prints an account's
+# name when an assertion fails. The scanner matches those on names and
+# cannot tell them from a real secret, so every test that does its job
+# raised an alert, and the ruleset held the pull request on it.
+#
+# Unit tests live in a sibling tests.rs, and integration tests, their Python
+# helpers and the corpus under a tests/ directory. tuimex-fixtures is not
+# matched: it is built into the binary for `tuimex --fixtures`, so it ships.
+name: tuimex
+
+paths-ignore:
+  - '**/tests.rs'
+  - '**/tests/**'

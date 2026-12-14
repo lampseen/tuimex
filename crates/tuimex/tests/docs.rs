@@ -361,7 +361,7 @@ fn the_jobs_that_read_prose_are_not_skipped_for_prose_and_every_job_has_a_time_l
     }
     let ci: Vec<String> = jobs("ci.yml").into_iter().map(|(name, _)| name).collect();
     assert!(always.iter().all(|a| ci.iter().any(|j| j == a)), "{ci:?}");
-    for workflow in ["ci.yml", "release.yml", "outdated.yml"] {
+    for workflow in ["ci.yml", "release.yml", "outdated.yml", "codeql.yml"] {
         for (name, body) in jobs(workflow) {
             assert!(body.contains("\n    timeout-minutes: "), "{workflow}: the {name} job has no time limit");
         }
