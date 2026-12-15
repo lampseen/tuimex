@@ -19,8 +19,8 @@ mod session;
 pub use self::bodies::{addresses, body, check};
 pub use self::calendar::{DEC_5, FRI, Kept, THU, busy, calendars};
 pub use self::compose::{
-    AGENT_SUMMARY, AGENT_SUMMARY_MORE, AGENT_TIDIED, AGENT_WRITTEN, AGENT_WROTE, WRITE_ASKED, YOURS, agent_draft,
-    drafts, identities, own_new, own_reply,
+    AGENT_SUMMARY, AGENT_SUMMARY_MORE, AGENT_TIDIED, AGENT_TRIAGE, AGENT_WRITTEN, AGENT_WROTE, WRITE_ASKED, YOURS,
+    agent_draft, drafts, identities, own_new, own_reply,
 };
 pub use self::session::{Fake, draft, folders, folders_of, sections};
 

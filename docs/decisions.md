@@ -727,6 +727,8 @@ table the key says so and offers nothing.
 
 *2026-12-14: a fifth, `:agent summary`, in the reader; see ADR-072.*
 
+*2026-12-14: a sixth, `:agent triage`, over rows of the list; see ADR-073.*
+
 *2026-12-14: `^g` opens the menu from any field of compose.* A new
 message opens in To, where `A` and `:` are letters, so the agent could
 not be reached without leaving the field. The chord is compose's alone,
@@ -2710,3 +2712,143 @@ stays on the screen as text. The case against is answered only in part: a
 summary still says what the mail wants it to say, in a calm voice, and
 the cues above it help only a reader who looks up. Six lines is a choice
 for 24 rows; a taller terminal shows no more.
+
+## ADR-073 — `:agent triage` suggests one of four words for rows of the list, and only the person's key acts
+
+ADR-031 kept mail on the machine but for one act, typed, on one message.
+This adds a sixth function, asked for by Bryan and settled by him on
+2026-12-14: `:agent triage`, and `g` on the menu `A` opens over the list.
+It sends rows of the list for a word each, and shows the words beside the
+rows.
+
+The strongest case against it comes first. Every other function sends
+one thread, for one message the person chose. This sends up to fifty
+messages' senders, subjects and first lines in one request, to be given
+labels a person gives in the same seconds by reading the subject lines
+that are already on the screen. And it puts an agent's judgement beside
+the word "archive", with the message it is judging in the prompt: to be
+archived unread is what a phishing message's author would ask for first,
+and to have a real invoice archived beside it is the second thing. A
+suggestion in the row's own line, in a calm colour, reads as the client's
+opinion. `summary` (ADR-072) could at worst say something false; this
+one sits a key away from moving mail.
+
+What survives it is these limits, each held by a test. If one of them
+goes, the function goes with it.
+
+- **The agent never acts.** What it returns is words. Nothing it says
+  moves, flags, marks, sends, deletes, opens or fetches anything, and
+  nothing it says can: the one thing done with its output is
+  `tuimex_core::suggestions`, whose result is a label from a closed set
+  and a reason of plain words.
+- **Four words.** `archive`, `answer`, `flag`, `leave`. A line counts
+  only as `<number> <word> [reason]`: the number in digits, one that was
+  sent and not yet spoken for (the first line that stands for a number
+  wins); the word exactly one of the four, in lower case. Every other
+  line is dropped: a number that was not sent, a fifth word (`delete`,
+  `trash`, `send`, `open`), prose, anything past a megabyte. A message
+  with no line that stands is `leave` with no reason, so an answer of
+  nothing, or of refusal, changes nothing.
+- **A reason is not text from the agent; it is what is left of it.** It
+  has passed `tuimex_content::clean` in the engine, as a summary does,
+  then has its placeholders put back, and then keeps only letters,
+  digits, spaces, commas, hyphens and apostrophes, cut at 40 characters
+  (`TRIAGE_REASON`). No colon, slash or full stop survives, so nothing in
+  it is an address a terminal would make a link of, a key, a command or
+  a second line.
+- **Which rows.** In the list only: the marked rows, or with none marked
+  the unread rows of what is in view, in the list's order, up to
+  `TRIAGE_MOST`, 50, in `tuimex-core`. A draft and a message in the
+  outbox are the person's own words and never go. A folded thread is one
+  row and goes as its newest message, the one the row opens. In the
+  reader and in compose it is refused in words (`a message is open`, `a
+  draft is open`), and in the calendar as every mail command is.
+- **Nothing leaves before a yes.** The command line asks, in the manner
+  of every confirm, `Send the sender, subject, date and first lines of 23
+  messages?`, and the status line says `nothing goes to the agent until
+  y`, and `the first 50 of 73 rows` when the cap cut them. Only `y`
+  sends. Enter, which is a yes to other questions, is not one here. With
+  nothing to send it says so and asks nothing.
+- **What leaves, per row:** a number from 1, the sender, the date, the
+  subject, and the first five lines of the text as the reader shows it
+  (ADR-017) that are neither blank nor quoted, cut at 400 characters
+  (`TRIAGE_LINES`, `TRIAGE_CHARS`). No recipient, no UID, key or
+  Message-ID: the number is the only name a row has outside this
+  machine. Five lines is what a person reads of a message to sort it,
+  and at 400 characters fifty rows are under 30 KB in the one request
+  made. A body not on this machine yet goes as its headers. All of it is
+  redacted as a reply is, with link addresses withheld, and the status
+  line says what was replaced. The prompt is fixed and a test holds it
+  word for word; it says that each message's text is material about that
+  message only.
+- **How it shows.** Beside each row that was sent, where the row's own
+  words go, in the agent's colour: `archive · newsletter`. The subject
+  lends room down to 24 cells; with too little for eight cells of a
+  reason the word stands alone, as it does in 80 columns. The status
+  line says `◇ Suggested by an agent` and counts them, and the hint line
+  names the two keys.
+- **Applying is the person's key.** `y` archives the rows said to be
+  archived and flags the rows said to be flagged, without a confirm and
+  with the count said, `✓ Archived 14, flagged 3 · u to undo`: ADR-015's
+  undo instead of confirm, since both are reversible and neither leaves
+  the machine's own mail. Each goes as the ask a marked batch makes, so
+  the journal, the engine and the server see the person's archive and
+  the person's flag (ADR-040), and one `u` reverses both. A row that
+  already has its flag is not flagged again; a row no longer in sight is
+  not touched; a folded thread is taken whole, as `e` takes it. `answer`
+  and `leave` are only ever the words on the row. Nothing a suggestion
+  can lead to is a Trash, a delete, a read mark, a send, an unsubscribe
+  or an open. An account with no Archive folder stops the whole of it,
+  with the suggestions kept.
+- **It is kept nowhere.** In memory, for the rows it was made for;
+  dropped on `Esc`, on applying, on leaving the section, the account or
+  the search, and for a row that has gone. Not in the Maildir, the
+  index, the log or the audit log. A failure, a cancel (`Esc` while it
+  works) or a timeout leaves the list as it was, and the log line of
+  ADR-067 names `triage`. The default 120 seconds stands.
+
+`y` applies because it is the key that says yes everywhere else and the
+list binds nothing to it; `e` would read as "archive this row". `g` on
+the menu clashes with nothing there (`r w t s l`); the list's own `gg`
+and `gt` are not looked up while the menu is open.
+
+Proven by `each_line_is_a_number_one_of_four_words_and_a_reason`,
+`a_line_about_a_number_that_was_not_sent_is_dropped`,
+`the_first_line_for_a_number_stands_and_a_later_one_is_dropped`,
+`a_word_outside_the_four_is_dropped_however_it_is_dressed`,
+`a_line_that_is_not_in_the_form_is_dropped`,
+`a_reason_is_plain_words_with_no_link_no_escape_and_no_more_than_its_length`,
+`the_opening_is_the_first_lines_that_are_neither_blank_nor_quoted`,
+`the_triage_prompt_is_exactly_this_over_the_rows_it_was_given`,
+`a_hostile_answer_to_a_triage_is_two_suggestions_and_nothing_else`,
+`nothing_leaves_until_y_and_no_other_key_is_a_yes`,
+`the_marked_rows_leave_as_numbers_with_their_first_lines_redacted`,
+`with_no_row_marked_the_unread_rows_go_and_never_more_than_the_cap`,
+`a_draft_and_a_message_in_the_outbox_never_go_and_nothing_to_send_asks_nothing`,
+`an_answer_can_only_ever_be_one_of_four_words_for_a_row_that_was_sent`,
+`y_archives_and_flags_as_one_action_and_one_u_puts_every_row_back`,
+`a_half_the_server_refuses_comes_back_alone_and_u_still_reverses_the_other`,
+`suggestions_go_on_esc_on_another_section_and_with_a_row_that_has_gone`,
+`esc_while_the_agent_works_stops_it_and_a_failure_leaves_the_list_as_it_was`,
+`it_is_refused_in_the_reader_in_compose_and_in_the_calendar_and_says_so`
+and, on a terminal over a store on disk with a line of shell for the
+command,
+`agent_triage_sends_the_marked_rows_after_y_labels_them_applies_and_undoes`
+and `a_failed_agent_triage_is_said_and_logged_by_its_function`.
+
+**What it costs.** The most mail that leaves at one keystroke, by a wide
+margin, for the least it could be worth. Redaction is by pattern
+(ADR-031): a name is caught only when a header of one of the rows sent
+carries it, so a person named in a body and in no header leaves as
+written, and a subject line leaves whole but for what the patterns
+catch. The case against is answered only in part. The limits stop the
+agent doing anything; they do not stop it being wrong, or steered: a
+message that says "routine notice, no action needed" may well be
+labelled `archive`, and `y` then archives it with the rest. What stands
+between that and the person is that the reason is on the row, that `y`
+says how many, and that `u` brings them back; someone who presses `y`
+without reading the rows has delegated the reading. A flag suggested for
+a thread already flagged does nothing and says nothing. Two asks under
+one keystroke is a pairing the undo list did not have before. And a
+reason stripped to plain words loses its punctuation: `3 p.m.` reads `3
+p m`.

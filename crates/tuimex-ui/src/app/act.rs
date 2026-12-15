@@ -21,6 +21,9 @@ pub(super) struct Change {
     /// Where the cursor was, and in which tab.
     cursor: MessageId,
     tab: usize,
+    /// The change made in the same stroke, which `u` takes back with this
+    /// one (ADR-073).
+    with: Option<u64>,
 }
 
 /// The command an action is, as an error names it.
@@ -49,7 +52,7 @@ impl App {
     }
 
     /// Where the messages `ids` name are in the mail, in its order.
-    fn places<'a>(&self, ids: impl ExactSizeIterator<Item = &'a MessageId> + Clone) -> Vec<usize> {
+    pub(super) fn places<'a>(&self, ids: impl ExactSizeIterator<Item = &'a MessageId> + Clone) -> Vec<usize> {
         let mail = &self.mailbox.mail;
         if ids.len() <= 4 {
             let mut places: Vec<usize> = ids.filter_map(|id| mail.iter().position(|m| m.envelope.id == *id)).collect();
@@ -63,7 +66,7 @@ impl App {
 
     /// Where an action puts a message of `account`, or what to say when
     /// that account has no such folder.
-    fn destination(&self, action: &Action, account: &AccountId) -> Result<FolderId, say::Said> {
+    pub(super) fn destination(&self, action: &Action, account: &AccountId) -> Result<FolderId, say::Said> {
         let role = |role, word| {
             let none = || say::err(format!("{}: no {word} folder in {}", name(action), account.0));
             self.mailbox.folder(account, role).map(|f| f.id.clone()).ok_or_else(none)
@@ -162,21 +165,37 @@ impl App {
             Action::Seen(true) => say::ok(format!("Marked {what} read")),
             _ => say::ok(format!("Marked {what} unread")),
         };
-        let mut before = Vec::new();
-        for (&place, now) in places.iter().zip(after) {
-            before.push(std::mem::replace(&mut self.mailbox.mail[place], now));
-        }
-        self.touched(&places);
-        let serial = self.ask(action.clone(), ids);
         // A message that has left its folder has left the reader too.
         if !matches!(action, Action::Flag(_) | Action::Seen(_)) {
             self.close_reader();
         }
-        self.undo.push(Change { serial, action, before, cursor: cursor.clone(), tab: self.tab() });
+        self.carry(action, &places, after, ids, &cursor, None);
         self.marks.clear();
         self.anchor = None;
         self.selected = self.row_of(&cursor).unwrap_or(fallback);
         self.say(said.key("u to undo"));
+    }
+
+    /// Puts `after` where the messages at `places` are, asks for `action`
+    /// on `ids`, and keeps what `u` needs to take it back. The serial asked
+    /// under.
+    pub(super) fn carry(
+        &mut self,
+        action: Action,
+        places: &[usize],
+        after: Vec<Listed>,
+        ids: Vec<MessageId>,
+        cursor: &MessageId,
+        with: Option<u64>,
+    ) -> u64 {
+        let mut before = Vec::new();
+        for (&place, now) in places.iter().zip(after) {
+            before.push(std::mem::replace(&mut self.mailbox.mail[place], now));
+        }
+        self.touched(places);
+        let serial = self.ask(action.clone(), ids);
+        self.undo.push(Change { serial, action, before, cursor: cursor.clone(), tab: self.tab(), with });
+        serial
     }
 
     /// Puts back what `change` changed and nothing else of each message,
@@ -226,9 +245,16 @@ impl App {
             None => self.say(say::err("undo: nothing to undo")),
             Some(change) if change.action == Action::Send => self.unsend(change.cursor),
             Some(change) => {
-                let back = self.revert(&change);
-                self.ask(Action::Undo, change.before.iter().map(|m| m.envelope.id.clone()).collect());
-                self.say(say::ok("Undone").then(back));
+                // What was done in one stroke is undone in one, each half
+                // as the ask it was.
+                let pair = change.with.and_then(|serial| self.undo.iter().position(|c| c.serial == serial));
+                let pair = pair.map(|at| self.undo.remove(at));
+                let mut back = Vec::new();
+                for change in pair.iter().chain([&change]).rev() {
+                    back.insert(0, self.revert(change));
+                    self.ask(Action::Undo, change.before.iter().map(|m| m.envelope.id.clone()).collect());
+                }
+                self.say(say::ok("Undone").then(back.join(&format!(" {} ", crate::glyphs::DOT))));
             }
         }
     }
@@ -246,7 +272,8 @@ impl App {
             None => self.mail_mut().push(draft),
         }
         let serial = self.ask(Action::Send, vec![id.clone()]);
-        self.undo.push(Change { serial, action: Action::Send, before: Vec::new(), cursor: id, tab: self.tab() });
+        let tab = self.tab();
+        self.undo.push(Change { serial, action: Action::Send, before: Vec::new(), cursor: id, tab, with: None });
         self.say(say::plain(format!("Sending to {to} in {}", span_of(seconds))).key("u to stop"));
     }
 
@@ -338,7 +365,7 @@ impl App {
             Event::Found { serial, hits, searched } => self.found_event(serial, hits, searched),
             Event::Edited { text } if self.form_is_open() => self.form_edited(text),
             event @ (Event::Edited { .. } | Event::Paths { .. } | Event::Attached { .. } | Event::AgentText { .. }) => {
-                if let Some(event) = self.summary_told(event) {
+                if let Some(event) = self.triage_told(event).and_then(|event| self.summary_told(event)) {
                     self.compose_event(event);
                 }
             }
@@ -522,6 +549,9 @@ impl App {
     pub(super) fn confirmed(&mut self, action: Action) {
         if matches!(action, Action::OpenEventLink(..)) {
             return self.event_link_confirmed(action);
+        }
+        if matches!(action, Action::Agent(_)) {
+            return self.triage_sent(action);
         }
         if let Action::CreateArchive(account) | Action::CreateTrash(account) = &action {
             // Shown at once, as everything is (ADR-015); the store's own

@@ -138,7 +138,7 @@ fn the_screen_is_the_list_with_the_cursor_on_its_first_row() {
 /// leaves nothing of it.
 #[test]
 fn every_cell_is_written_at_any_size_in_every_mode() {
-    let modes = ["", "?m", ":\t", ":messages\r", "/nov", ":empty-trash work\r", "7"];
+    let modes = ["", "?m", ":\t", ":messages\r", "/nov", ":empty-trash work\r", "7", "Ag", "Agy"];
     let reading = ["\r", "jjj\rG", "jjjjjjjj\ra", "\r:\t"];
     let writing = ["c", "cada@example.org, \t\t\t\t:send\r", "r^a/", "r\x1b", "r:agent reply\r", "f:", "jjj\rr"];
     for keys in modes.into_iter().chain(reading).chain(writing) {
@@ -205,7 +205,9 @@ fn every_key_of_the_table_does_something() {
         (id, _) if id.starts_with("invite.") => "\ri",
         ("agent.tidy" | "agent.write", _) => "c\t\t\t\tA",
         ("agent.link", _) => "jjjj\roA",
-        ("agent.reply" | "agent.summary", _) => "jjA",
+        ("agent.reply" | "agent.summary" | "agent.triage", _) => "jjA",
+        // The stand-in answers the question's `y` with its nine lines.
+        (id, _) if id.starts_with("triage.") => "Agy",
         // Today has two events, the first with a link; `I` finds the
         // invitation on Thursday, and a search for "call" two events.
         ("calendar.match", "N") => "gc/call\rn",
@@ -636,7 +638,7 @@ fn help_shows_only_what_matches_what_is_typed_under_its_headings_and_esc_closes_
     let mut app = after("?");
     let rows = screen(&mut app, 120, 40);
     assert_eq!((rows[0].as_str(), rows[39].as_str()), ("  Help", "  type to filter · ^d ^u scroll · Esc back"));
-    assert_eq!(rows[38].split("   ").next(), Some("  148 keys and commands · lines 1-35 of 73"));
+    assert_eq!(rows[38].split("   ").next(), Some("  151 keys and commands · lines 1-35 of 78"));
     // Scrolled to the end, then filtered to less than a page: the page
     // is shown from its top, and says no lines.
     press(&mut app, "^d^d^dagent");
@@ -644,34 +646,37 @@ fn help_shows_only_what_matches_what_is_typed_under_its_headings_and_esc_closes_
     let shown: Vec<&str> = rows[2..19].iter().map(|row| row.trim()).collect();
     let agent = [
         "Agent (after A)",
-        "r                                      write a reply",
-        "w                                      write from your words",
-        "t                                      tidy, in compose",
-        "s                                      summarise the thread",
+        "r                                             write a reply",
+        "w                                             write from your words",
+        "t                                             tidy, in compose",
+        "s                                             summarise the thread",
+        "g                                             triage marked or unread",
+        "l                                             review a link, in links",
     ];
-    assert_eq!(shown[..2], ["Everywhere", "A                                      what the agent can do"]);
-    assert_eq!(shown[3..8], agent, "a section whose heading matches is shown whole");
-    assert_eq!(shown[10..12], ["Compose", "^g                                     agent menu, any field"]);
+    assert_eq!(shown[..2], ["Everywhere", "A                                             what the agent can do"]);
+    assert_eq!(shown[3..10], agent, "a section whose heading matches is shown whole");
+    assert_eq!(shown[11..13], ["Compose", "^g                                            agent menu, any field"]);
     assert_eq!(
-        shown[13..15],
+        shown[14..16],
         [
             "Commands",
-            ":agent reply|write|tidy|summary|link   reply, write, tidy, summary or link: hand text to the agent"
+            ":agent reply|write|tidy|summary|triage|link   reply, write, tidy, summary, triage, link: hand text to the \
+             agent"
         ]
     );
     assert!(rows[19..37].iter().all(|row| row.is_empty()), "what does not match is not drawn: {rows:#?}");
-    assert_eq!((rows[38].split("   ").next(), rows[39].as_str()), (Some("  8 of 148 shown"), "  /agent"));
+    assert_eq!((rows[38].split("   ").next(), rows[39].as_str()), (Some("  9 of 151 shown"), "  /agent"));
     press(&mut app, "\x7f\x7f\x7f\x7f\x7fQq\x7f");
     assert!(!app.quit, "q is typed, not obeyed");
     let rows = screen(&mut app, 120, 40);
     assert_eq!(
         (rows[38].split("   ").next(), rows[39].as_str()),
-        (Some("  2 of 148 shown"), "  /Q"),
+        (Some("  2 of 151 shown"), "  /Q"),
         "whatever the case"
     );
     press(&mut app, "zzz");
     let rows = screen(&mut app, 120, 40);
-    assert!(rows[2..37].iter().all(|row| row.is_empty()) && rows[38].starts_with("  0 of 148 shown"), "{rows:#?}");
+    assert!(rows[2..37].iter().all(|row| row.is_empty()) && rows[38].starts_with("  0 of 151 shown"), "{rows:#?}");
     press(&mut app, "\x1b");
     assert!(screen(&mut app, 120, 40)[0].starts_with("  Inbox 9"));
 }
@@ -1264,8 +1269,9 @@ fn tab_after_agent_offers_its_functions_and_after_link_the_links_of_the_message_
     assert!(has(&mut app, "    write <what to say>     write the body from your words alone"));
     assert!(has(&mut app, "    tidy                    clean up the body you wrote"));
     assert!(has(&mut app, "    summary                 a few lines on the thread, kept nowhere"));
+    assert!(has(&mut app, "    triage                  suggest archive, answer, flag or leave for rows"));
     assert!(has(&mut app, "    link <n>                ask about a link; the agent opens nothing"));
-    press(&mut app, "\t\t\t\t");
+    press(&mut app, "\t\t\t\t\t");
     assert_eq!(foot(&mut app).1, ":agent link");
     press(&mut app, " \t");
     assert_eq!(foot(&mut app).1, ":agent link", "no message is open, so there is no link to offer");

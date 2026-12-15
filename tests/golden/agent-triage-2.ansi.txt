@@ -1,0 +1,8 @@
+{acc bg=sel}▌{fg bg=sel}   {head bg=sel}work{fg bg=sel}       {fg bg=sel b}Imani Castell{fg bg=sel}           Invitation: Q4 roadmap review,…   {agent bg=sel}answer · wants a reply by Wednesday{fg bg=sel}  {dim bg=sel} 14:05{fg bg=sel}    
+{fg}    {link}personal{fg}   {fg b}Jonas Becker{fg}          {dim}▸{fg} Cabin weekend: who is driving?    {agent}answer · asks if you can take a car{fg}  {dim} 13:40{fg}    
+{fg}    {head}work{fg}       {fg b}Backup Robot{fg}            [ops] Nightly backup finished with 2 wa…   {agent}archive · automated report{fg}  {dim} 12:58{fg}    
+{fg}    {head}work{fg}       {fg b}Priya Raman{fg}           {dim}▸{fg} Contract draft v3 for the …   {agent}flag · new bank details, asks for haste{fg}  {dim} 11:32{fg} {warn}★{fg}  
+{fg}    {link}personal{fg}   {fg b}Fernway Weekly{fg}          This week: winter routes, a gear swap and one…   {agent}archive · newsletter{fg}  {dim} 10:15{fg}    
+{fg}                                                                                                                        
+{fg}  {agent}◇ Suggested by an agent{dim} · 3 archive · 2 flag · 3 answer{fg}    {dim}agent saw placeholders for{fg} 10 people, 9 addresses, 1 link  
+{fg}  y {dim}apply · {fg}Esc {dim}dismiss · {fg}Enter {dim}open · {fg}? {dim}help{fg}                                                                           

@@ -9,6 +9,7 @@ mod filter;
 mod find;
 mod mouse;
 mod read;
+mod triage;
 
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
@@ -223,6 +224,8 @@ pub struct App {
     order: Vec<Tok>,
     fixed: Vec<(AccountId, Tok)>,
     reading: read::Reading,
+    /// What `:agent triage` asked and was told (ADR-073).
+    triage: Option<triage::Triage>,
     /// Counts the changes to the mail. Everything that changes a message,
     /// or which messages there are, goes through `message` or `mail_mut`,
     /// which count.
@@ -283,6 +286,7 @@ impl App {
             order: theme.palette.account_order(),
             fixed: Vec::new(),
             reading: read::Reading::default(),
+            triage: None,
             version: 0,
             threads: RefCell::default(),
             sifted: RefCell::default(),
@@ -579,8 +583,8 @@ impl App {
     /// action would take; while a filter is typed, how many rows here
     /// match and what Enter does. `row` is the row `at` of `total`.
     fn left(&self, row: Option<&Row>, at: usize, total: usize, matches: Option<usize>) -> Line {
-        if let Some(unsent) = self.agent_unsent() {
-            return unsent;
+        if let Some(agent) = self.agent_unsent().or_else(|| self.triage_left()) {
+            return agent;
         }
         if let (Mode::Filter(_), Some(matches)) = (&self.mode, matches) {
             let here = run(format!("{matches} here {}", crate::glyphs::DOT), Tok::Dim);
@@ -697,6 +701,8 @@ impl App {
 
     /// The list's screen, made from the rows within `reach` of the cursor.
     fn list_lines(&mut self, width: usize, height: usize, reach: usize, right: Line) -> Vec<Line> {
+        self.triage_kept();
+        let right = self.triage_right().unwrap_or(right);
         let (tab, tabs, total) = (self.tab(), self.tabs(), self.count());
         let at = self.selected.min(total.saturating_sub(1));
         let (rows, first) = self.rows_near(at, reach);
@@ -763,11 +769,12 @@ impl App {
                 .map_or_else(|| list::nothing_here(self.mailbox.synced), |s| s.empty(accounts.len())),
             left: self.left(selected.map(|near| &rows[near]), at, total, matched),
             right,
-            command,
+            command: command.or_else(|| self.triage_hint()),
             panel,
             top: self.top.saturating_sub(above),
             now: self.mailbox.now,
             agent: self.agent,
+            suggested: self.suggested(),
         };
         list.top = list::top(&list, width, height);
         let (top, room) = (list.top + above, list::room(&list, width, height));
@@ -825,6 +832,7 @@ impl App {
             self.reader_answered();
             self.calendar_answered();
         }
+        self.triage_kept();
     }
 
     fn key_in_mode(&mut self, key: Key) {
@@ -836,7 +844,13 @@ impl App {
             // `n`, Esc and every other key leave the question, and the key is
             // not then read as anything else.
             Mode::Confirm(question, action) => match keymap::find(&["confirm", "global"], &[key]) {
-                Found::Bound(binding, _) if binding.id == "confirm.yes" => self.confirmed(action),
+                // Mail leaves for the agent on `y` and on no other key
+                // (ADR-073): Enter is a yes to every other question.
+                Found::Bound(binding, i)
+                    if binding.id == "confirm.yes" && (i == 0 || !matches!(action, Action::Agent(_))) =>
+                {
+                    self.confirmed(action)
+                }
                 Found::Bound(binding, i) => self.reader_declined(binding.id, i, &question, action),
                 _ => {}
             },
@@ -895,6 +909,9 @@ impl App {
         }
         if self.reading.id().is_some() {
             return self.reader_key(key);
+        }
+        if self.pending.is_empty() && self.triage_key(key) {
+            return;
         }
         self.pending.push(key);
         let modes: &[&str] = if self.focus { &["preview", "list", "global"] } else { &["list", "global"] };

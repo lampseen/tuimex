@@ -402,12 +402,13 @@ impl App {
     /// What the menu offers where it was opened: over the links, a review
     /// of the selected one; in compose, the reply, a body from a few words
     /// or a tidying of what is written; on a row or a message, the reply
-    /// or a summary of the thread.
+    /// or a summary of the thread; and on a row, suggestions for the rows.
     pub(super) fn agent_offers(&self) -> &'static [&'static str] {
         match (self.compose.is_some(), self.link_selected()) {
             (true, _) => &["agent.reply", "agent.write", "agent.tidy"],
             (false, Some(_)) => &["agent.link"],
-            (false, None) => &["agent.reply", "agent.summary"],
+            (false, None) if self.reading.id().is_some() => &["agent.reply", "agent.summary"],
+            (false, None) => &["agent.reply", "agent.summary", "agent.triage"],
         }
     }
 
@@ -421,6 +422,7 @@ impl App {
             ("agent.link", Some(n)) => self.agent_command(&format!("link {n}")),
             ("agent.tidy", _) => self.agent_command("tidy"),
             ("agent.summary", _) => self.agent_command("summary"),
+            ("agent.triage", _) => self.agent_command("triage"),
             // The words are still to come, so the pick asks for them.
             ("agent.write", _) => self.mode = Mode::Command(Editor::with("agent write ")),
             _ => self.agent_command("reply"),
@@ -444,6 +446,14 @@ impl App {
         if function == "summary" && self.compose.is_some() {
             return self.say(say::err(":agent summary: a draft is open").then("Esc closes it"));
         }
+        if function == "triage" {
+            return self.agent_triage();
+        }
+        // The command runs one thing at a time, and what is asked for now
+        // is what is wanted: rows still being asked about are let go.
+        if self.suggested().is_empty() {
+            self.end_triage();
+        }
         if function == "summary" {
             return self.agent_summary();
         }
@@ -462,7 +472,7 @@ impl App {
                 return self.say(say::err(":agent link: a draft is open").then("Esc closes it"));
             }
             "link" => return self.reader_command("agent", rest),
-            _ => return self.say(say::err(":agent: it takes reply, write, tidy, summary or link")),
+            _ => return self.say(say::err(":agent: it takes reply, write, tidy, summary, triage or link")),
         };
         let Some(mut c) = self.compose.take() else {
             // A reply or a message that could not be started has said why.

@@ -31,7 +31,10 @@ Three things do leave, and each only when you ask:
   hosts know the message was opened, and from where. Known trackers are
   left out even then.
 - **`:agent`** hands the text of a message, with names, addresses and
-  numbers replaced by placeholders, to the command you configured.
+  numbers replaced by placeholders, to the command you configured. One
+  function hands over more than one message: `:agent triage` sends the
+  sender, date, subject and first five lines of up to 50 rows of the
+  list at once, after asking, and never a whole body.
 
 ## Where secrets live
 

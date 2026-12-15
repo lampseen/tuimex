@@ -129,7 +129,7 @@ been run against Google's or Proton's own servers.
 Two things, both off until you turn them on. Inside tuimex, `A` hands a
 conversation to a command you configured, with names, addresses and
 numbers replaced by placeholders, to write a reply, tidy your text,
-summarise it beside the message or advise on a link, or hands it a few words of yours to write a message from; the agent never opens the link. From outside, an agent
+summarise it beside the message or advise on a link, or hands it a few words of yours to write a message from; the agent never opens the link. In the list it can suggest what to archive, answer or flag among the rows you mark, after you say yes to sending their first lines; it only suggests, and one key of yours applies or one dismisses. From outside, an agent
 of yours can call `tuimex list`, `show`, `search` and `draft` for the
 folders you granted. It sees exactly the text you see, and there is no
 subcommand that sends, moves, deletes or flags.

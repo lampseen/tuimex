@@ -14,6 +14,7 @@
     write <what to say>     write the body from your words alone                                                        
     tidy                    clean up the body you wrote                                                                 
     summary                 a few lines on the thread, kept nowhere                                                     
+    triage                  suggest archive, answer, flag or leave for rows                                             
     link <n>                ask about a link; the agent opens nothing                                                   
                                                                                                                         
                                                                                                                         

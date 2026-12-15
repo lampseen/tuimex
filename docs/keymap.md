@@ -93,7 +93,15 @@ table. A sequence such as `gg` waits 500 ms for its second key.
 | `w` | write from your words |
 | `t` | tidy, in compose |
 | `s` | summarise the thread |
+| `g` | triage marked or unread |
 | `l` | review a link, in links |
+
+## Suggestions (after A g)
+
+| key | does |
+|---|---|
+| `y` | archive, flag as said |
+| `Esc` | dismiss them |
 
 ## Invitation (after i)
 

@@ -449,8 +449,8 @@ fn a_failing_agent_changes_nothing_and_says_what_left() {
     for (typed, error) in [
         (":agent reply\r", "E :agent reply: this draft answers no message"),
         (":agent tidy\r", "E :agent tidy: there is no text to tidy"),
-        (":agent\r", "E :agent: it takes reply, write, tidy, summary or link"),
-        (":agent sing\r", "E :agent: it takes reply, write, tidy, summary or link"),
+        (":agent\r", "E :agent: it takes reply, write, tidy, summary, triage or link"),
+        (":agent sing\r", "E :agent: it takes reply, write, tidy, summary, triage or link"),
     ] {
         let mut app = after(&format!("c\t\t\t\t{typed}"));
         assert_eq!(said(&mut app), error);

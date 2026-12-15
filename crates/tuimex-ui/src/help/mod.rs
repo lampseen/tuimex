@@ -16,7 +16,7 @@ use crate::span::{Line, cells, fit, gap, highlight, run};
 const MAIL: [&[&str]; 3] = [
     &["global", "command", "confirm", "compose", "help"],
     &["list"],
-    &["reader", "preview", "links", "attachments", "agent", "invite"],
+    &["reader", "preview", "links", "attachments", "agent", "triage", "invite"],
 ];
 const CALENDAR: [&[&str]; 3] = [
     &["global", "command", "confirm", "help"],

@@ -16,6 +16,12 @@ needs you is bright: unread is bold, a flagged row is bright and ends in
 Move with `j` `k`, `gg` `G` for the first and last row, `^d` `^u` for half
 a page. `h` `l`, `Tab` or a digit change section.
 
+With an agent set up, `A` then `g` asks it what to do with the rows you
+marked, or with the unread ones: it asks you first, then shows `archive`,
+`answer`, `flag` or `leave` and a few words where a row's own words go.
+`y` archives and flags as it said and `u` takes that back; `Esc` dismisses
+them. See [The agent](The-agent#triage-suggests-and-you-apply).
+
 When an account cannot reach its server, the right of the status line says
 which and when it will try again (`work offline · retry in 16s · last
 synced 12:41`), and that account's rows say `stale`, instead of the list

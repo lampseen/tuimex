@@ -40,7 +40,7 @@ const ASCII_16: &str = "ascii-16";
 /// Every output of mail this test can draw; the calendar's are listed in
 /// `calendar`. `no_output_goes_undrawn` fails when the design has one that
 /// is in neither.
-const DRAWN: [&str; 120] = [
+const DRAWN: [&str; 130] = [
     "places-0",
     "places-1",
     "places-2",
@@ -152,6 +152,16 @@ const DRAWN: [&str; 120] = [
     "agent-menu-4",
     "agent-menu-5",
     "agent-menu-6",
+    "list-triage",
+    "list-triage-80-ascii",
+    "agent-triage-0",
+    "agent-triage-1",
+    "agent-triage-2",
+    "agent-triage-3",
+    "agent-triage-4",
+    "agent-triage-5",
+    "agent-triage-6",
+    "agent-triage-7",
     "list-drafts",
     "help-filtered",
     "list-browser-ask",
@@ -367,6 +377,7 @@ fn draw(name: &str, width: usize, rows: usize) -> Option<Vec<Line>> {
         now: fx::NOW,
         // As a config with an `[agent]` table sets it up.
         agent: true,
+        suggested: &[],
     };
     let on =
         |rows: &[Row], i: usize, marks: &[MessageId]| list::position(i + 1, rows.len(), list::target(&rows[i], marks));
@@ -655,6 +666,7 @@ fn reading(name: &str, width: usize, height: usize) -> Option<Vec<Line>> {
         "agent-summary-2" => reader_strip(summarised("\x1b", summary()), 1, 0),
         "agent-summary-3" => reader_strip(summarised("", Some(Err("the agent command exited with 1"))), 1, 0),
         "agent-menu-3" => link_strip(opened("bank", "oA", 0)),
+        "agent-triage-7" => reader_strip(opened("halden-1", ":agent triage\r", 0), 1, 0),
         "reader-notices-0" => notice(opened("halden-1", "", 0)),
         "reader-notices-1" => notice(opened("vault", "", 0)),
         "reader-notices-2" => {
@@ -766,6 +778,43 @@ fn session(name: &str, width: usize, height: usize) -> Option<Vec<Line>> {
             app.lines(width, height)
         }
         "agent-menu-0" => typed("pjA", 5),
+        // `A g` over the unread rows of the Inbox, the question answered
+        // and the stand-in's lines told; then what each step's caption
+        // types.
+        "list-triage"
+        | "list-triage-80-ascii"
+        | "agent-triage-1"
+        | "agent-triage-2"
+        | "agent-triage-3"
+        | "agent-triage-4"
+        | "agent-triage-6" => {
+            let (mut app, mut fake) = (app(usual_mail()), fx::Fake::default());
+            let whole = name.starts_with("list-triage");
+            press(&mut app, if whole { "Agy" } else { "pAgy" });
+            match name {
+                "agent-triage-1" => {}
+                "agent-triage-6" => {
+                    let serial = app.asks().last().expect("the rows are sent").serial;
+                    app.event(Event::AgentText { serial, text: Err("the agent command exited with 1".to_string()) });
+                }
+                _ => answer(&mut app, &mut fake, usize::MAX),
+            }
+            press(
+                &mut app,
+                match name {
+                    "agent-triage-3" => "y",
+                    "agent-triage-4" => "yu",
+                    _ => "",
+                },
+            );
+            if whole { app.lines(width, height) } else { strip(&mut app, 5) }
+        }
+        "agent-triage-0" => typed("pAg", 5),
+        "agent-triage-5" => {
+            let mut app = app(usual_mail().into_iter().chain(fx::drafts()).collect());
+            press(&mut app, "p4:agent triage\r");
+            strip(&mut app, 5)
+        }
         "agent-menu-4" => {
             let mut app = app(usual_mail());
             app.set_up(fx::identities(), false);
@@ -985,8 +1034,8 @@ fn writing(name: &str, width: usize, height: usize) -> Option<Vec<Line>> {
             compose_strip_over(&mut open(mail, minutes(1), with, "\t^g"), if with { 5 } else { 0 })
         }
         "agent-summary-4" => compose_strip(&mut own(fx::YOURS, true, ":agent summary\r")),
-        // The panel is its blank row, its title and the five functions.
-        "agent-completion-0" => compose_strip_over(&mut own(fx::YOURS, true, ":agent \t"), 7),
+        // The panel is its blank row, its title and the six functions.
+        "agent-completion-0" => compose_strip_over(&mut own(fx::YOURS, true, ":agent \t"), 8),
         _ => return reading(name, width, height),
     })
 }
@@ -1304,6 +1353,13 @@ fn browser_copy() {
 #[test]
 fn agent_menu() {
     steps("agent-menu", 7);
+}
+
+#[test]
+fn agent_triage() {
+    both("list-triage");
+    check(DEFAULT, "list-triage-80-ascii");
+    steps("agent-triage", 8);
 }
 
 #[test]

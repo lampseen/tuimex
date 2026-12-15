@@ -68,6 +68,7 @@ what you have typed; `^w` and `^u` delete a word and the line.
 | `:agent write <what to say>` | have the agent write the body from your words alone; with no draft open, a new message first |
 | `:agent tidy` | have the agent clean up the text you wrote |
 | `:agent summary` | have the agent summarise the conversation in a few lines under the message, kept nowhere; on a row, the message opens first |
+| `:agent triage` | in the list: after a `y`, have the agent suggest `archive`, `answer`, `flag` or `leave` for the marked rows, or the unread ones; `y` applies the archives and flags, `Esc` dismisses them |
 | `:agent link <n>` | ask the agent about a link; the agent opens nothing |
 | `:preview auto\|right\|below\|off` | where the preview sits |
 | `:mouse [on\|off]` | the [mouse](Keys#the-mouse) on or off for this run; alone, the other of the two |

@@ -26,6 +26,10 @@ pub const DATE_GAP: usize = 2;
 /// The narrowest column each form of the words is written in: `4 messages
 /// · 3 files`, `4 msg · 3 files`, `4m 3f`.
 pub const WORD_FORMS: [usize; 3] = [22, 15, 9];
+/// An agent's suggestion on a row (ADR-073): the fewest cells it leaves
+/// the subject, and the fewest of a reason worth showing after its word.
+pub const SUGGEST_SUBJECT: usize = 24;
+pub const SUGGEST_LEAST: usize = 8;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Cut {

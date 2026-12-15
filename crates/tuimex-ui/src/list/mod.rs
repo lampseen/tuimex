@@ -7,7 +7,9 @@ mod preview;
 
 use std::borrow::Cow;
 
-use tuimex_core::{AccountId, Check, Envelope, Folder, Listed, MessageId, Role, Sending, Timestamp, thread_at};
+use tuimex_core::{
+    AccountId, Check, Envelope, Folder, Listed, MessageId, Role, Sending, Suggestion, Timestamp, thread_at,
+};
 
 pub(crate) use self::chrome::thousands;
 pub use self::chrome::{
@@ -237,6 +239,22 @@ struct Look<'a> {
     /// The focus is in the preview, so the cursor here is dim.
     unfocused: bool,
     words: (Tok, Tok),
+    /// What an agent suggested for the row, which takes its words' place.
+    suggested: Option<&'a Suggestion>,
+}
+
+/// The design's `suggestion`: the word, a dot and the reason in at most
+/// `most` cells, of which `room` are free without cutting the subject
+/// short; the word alone when there is no reason, or too little room for
+/// one worth reading. All of it in the agent's colour (ADR-073).
+fn suggestion(said: &Suggestion, most: usize, room: usize, ink: Tok) -> Line {
+    let word = said.label.word();
+    let width = most.min(room.max(word.len()));
+    let whole = [run(word, ink), run(format!(" {DOT} {}", said.reason), ink)];
+    if said.reason.is_empty() || width < word.len() + 3 + layout::SUGGEST_LEAST {
+        return fit(&whole[..1], width.min(word.len()));
+    }
+    fit(&whole, width.min(cells(&whole)))
 }
 
 /// The words about a row, most useful first, each in its three forms: a
@@ -348,8 +366,15 @@ fn list_row(row: &Row, width: usize, now: Timestamp, look: &Look) -> Line {
     }
     // A row with no words lets its subject run on through their column.
     let words = if c.words > 0 { words(row, c.words, look.stale, look.words, tone) } else { Line::new() };
-    if words.is_empty() {
-        line.extend(fit(&subject, c.subject + if c.words > 0 { layout::WORDS_GAP + c.words } else { 0 }));
+    let through = c.subject + if c.words > 0 { layout::WORDS_GAP + c.words } else { 0 };
+    if let Some(said) = look.suggested {
+        let most = through.saturating_sub(layout::WORDS_GAP);
+        let said = suggestion(said, most, c.words.max(most.saturating_sub(layout::SUGGEST_SUBJECT)), tone(Tok::Agent));
+        line.extend(fit(&subject, most.saturating_sub(cells(&said))));
+        line.push(gap(layout::WORDS_GAP));
+        line.extend(said);
+    } else if words.is_empty() {
+        line.extend(fit(&subject, through));
     } else {
         line.extend(fit(&subject, c.subject));
         line.push(gap(layout::WORDS_GAP));
@@ -496,6 +521,8 @@ pub struct List<'a> {
     pub now: Timestamp,
     /// Whether the config has an `[agent]` table, so the hint names `A`.
     pub agent: bool,
+    /// What an agent suggested, by the message each row opens (ADR-073).
+    pub suggested: &'a [(MessageId, Suggestion)],
 }
 
 /// What an empty section says: that, and how fresh it is once there has
@@ -589,6 +616,7 @@ fn rows_in_sight(o: &List, width: usize, room: usize) -> Vec<(Line, Option<usize
             accounts: if o.accounts.len() > 1 && o.narrowed.is_none() { o.accounts } else { &[] },
             unfocused: o.focus,
             words: o.words,
+            suggested: o.suggested.iter().find(|(of, _)| of == id).map(|(_, said)| said),
         };
         list_row(row, width, o.now, &look)
     };

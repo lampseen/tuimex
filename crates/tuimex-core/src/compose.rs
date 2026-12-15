@@ -75,6 +75,12 @@ pub enum AgentAsk {
     Summary {
         thread: String,
     },
+    /// `count` rows of the list, numbered from 1, each its sender, date,
+    /// subject and the opening of its text (ADR-073).
+    Triage {
+        messages: String,
+        count: usize,
+    },
 }
 
 /// The most lines of a summary the reader shows, and the most the agent is

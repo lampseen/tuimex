@@ -608,7 +608,7 @@ remappable under `[keys]`.
 | `:notify on\|off` | Reminders (ADR-058). |
 | `:mouse [on\|off]` | Whether the pointer is read; alone, the other of the two. `ui.mouse` is the same setting at start (ADR-065). |
 | `:unsubscribe` | Composes the `mailto` for review, or opens the `https` link after assessment. Never automatic. |
-| `:agent reply [guidance]` `:agent write <what to say>` `:agent tidy` `:agent summary` `:agent link <n>` | Hands redacted text to the configured agent command and takes text back (ADR-031). Only when typed, or picked from the menu `A` opens; `reply` with no draft open starts the reply first, and `write` a new message. `write` hands over the words typed and nothing of any mailbox (ADR-071). `summary` hands over what `reply` does and shows a few lines under the message in the reader, kept nowhere; on a row it opens the message first, and in compose and the calendar it is refused (ADR-072). |
+| `:agent reply [guidance]` `:agent write <what to say>` `:agent tidy` `:agent summary` `:agent triage` `:agent link <n>` | Hands redacted text to the configured agent command and takes text back (ADR-031). Only when typed, or picked from the menu `A` opens; `reply` with no draft open starts the reply first, and `write` a new message. `write` hands over the words typed and nothing of any mailbox (ADR-071). `summary` hands over what `reply` does and shows a few lines under the message in the reader, kept nowhere; on a row it opens the message first, and in compose and the calendar it is refused (ADR-072). `triage` is the list's: after a `y` it hands over the sender, date, subject and first five lines of the marked rows, or of the unread ones, 50 at most, and shows `archive`, `answer`, `flag` or `leave` and a few words beside each; `y` then archives and flags as said, as one action `u` reverses, and nothing else is ever done with what the agent said (ADR-073). |
 | `:sync [all]` | A pass over every account now. |
 | `:section <name>` `:account [name]` | Switch section; show one account only, or with no name every account. `gt` and `gT` step through them. |
 | `:preview auto\|right\|below\|off` | Where the preview sits; `ui.preview` is the same setting at start, `p` hides and shows it and `P` moves it. |
@@ -852,6 +852,7 @@ checklist for that.
 | Links are assessed before they open | M1, M8 (ADR-018) |
 | A suspicious link can be given to an agent to review, when asked; the agent never opens it | M8 (ADR-031) |
 | In the reader, an agent summarises a conversation beside the message, when asked; nothing of it is kept | M8 (ADR-072) |
+| In the list, an agent suggests archive, answer, flag or leave for rows, when asked and after a yes; only the person's key applies any of it | M8 (ADR-073) |
 | An attachment opens in the system's program for its type | M8 |
 
 OpenPGP (M10) and the polish and release workflow (M11) come after it.

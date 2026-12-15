@@ -77,6 +77,18 @@ pub const AGENT_SUMMARY_MORE: &str = "The liability cap, the term and schedule B
 Priya is free for a call tomorrow after two.
 The signed PDF must come from an address on your domain.";
 
+/// `TRIAGE`: what `:agent triage` returns for the nine unread rows of the
+/// Inbox, numbered in the list's order.
+pub const AGENT_TRIAGE: &str = "1 answer wants a reply by Wednesday
+2 answer asks if you can take a car
+3 archive automated report
+4 flag new bank details, asks for haste
+5 archive newsletter
+6 leave presses for a sign-in
+7 archive photos, nothing asked
+8 flag keys change tonight
+9 answer a receipt is missing";
+
 /// `yours`: what the user wrote before `:agent tidy`.
 pub const YOURS: &str = "Hi Priya,\n\n45 days is ok i think so long as the 1st invoice goes at signing\n\n\
 me and Dmitri are the contacts for support\n\nThanks,\nRobin";

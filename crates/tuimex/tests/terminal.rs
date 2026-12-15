@@ -167,7 +167,7 @@ fn a_session_of_keys_moves_marks_archives_undoes_finds_searches_trashes_and_show
         "1 of 6 - 1 message",
         ":trash",
         "+ Trashed 1 message - u to undo",
-        "148 keys and commands - lines 1-18 of 73",
+        "151 keys and commands - lines 1-18 of 78",
     ];
     let mut last = 0;
     for words in steps {
@@ -1383,6 +1383,145 @@ fn agent_summary_draws_what_comes_back_safe_and_capped_and_writes_nothing() {
     assert!(!log.contains("Pay [person-9]") && !log.contains("line 4"), "what it said is not logged: {log}");
 }
 
+/// ADR-073 on a terminal, over a mailbox kept on disk: three rows marked,
+/// `A`, `g`, the question, `y`, the suggestions, `y` again, `u`. A line of
+/// shell stands for the agent and keeps what it was handed: three numbered
+/// rows, each its sender, date, subject and first five lines, redacted, and
+/// nothing of the fourth message. It answers with a row that was not sent,
+/// actions outside the four, a row named twice and an escape sequence and
+/// a link in a reason; what is drawn is three words and plain reasons.
+/// Asking and dismissing leave the Maildir, the index, the agent's
+/// directory and the audit log byte for byte as marking alone left them,
+/// and the log has none of what was said.
+#[test]
+fn agent_triage_sends_the_marked_rows_after_y_labels_them_applies_and_undoes() {
+    let home = scratch_home("agent-triage");
+    let (data, cache) = (home.join(".local/share/tuimex"), home.join(".cache/tuimex"));
+    let store = tuimex_store::Store::open(&data, &cache, tuimex_engine::parse).unwrap();
+    store.ensure_folder("work", "INBOX", tuimex_core::Role::Inbox).unwrap();
+    store.ensure_folder("work", "Archive", tuimex_core::Role::Archive).unwrap();
+    let mail = [
+        (1, "Weekly digest", "Read it at https://news.example.net/issue/88213"),
+        (2, "Invoice 4471 is due", "Card 4111111111111111 will be charged; write to billing@example.net"),
+        (3, "Lunch on Thursday?", "Are you free at noon?"),
+        (4, "Minutes of the board", "Nobody marked this one."),
+    ];
+    for (n, about, first) in mail {
+        let raw = format!(
+            "From: Grace Hopper <grace@example.net>\r\nTo: Ada Lovelace <ada@example.org>\r\nSubject: {about}\r\n\
+             Message-ID: <t{n}@example.net>\r\nDate: Mon, 23 Nov 2026 10:0{n}:00 +0000\r\n\r\n{first}\r\n\r\ntwo\r\n\
+             three\r\nfour\r\nfive\r\nthe sixth line of {n} stays here\r\n"
+        );
+        let (origin, flags) = (tuimex_core::Origin::Server, tuimex_core::Flags::default());
+        let delivery = tuimex_store::maildir::Delivery { key: format!("k{n}"), uid: Some(n), origin, flags };
+        store.deliver("work", "INBOX", &delivery, raw.as_bytes()).unwrap();
+    }
+    drop(store);
+    let agent = home.join("agent.sh");
+    let answer = "cat > ../../../agent-heard\nprintf '4 archive a row that was not sent\\n2 delete it\\n2 trash it\\n\
+                  1 answer asks about lunch\\n2 flag \\033]52;c;aGk=\\007pay at https://evil.example.net/x\\n\
+                  3 archive weekly digest\\n3 flag on second thought\\n'\n";
+    fs::write(&agent, answer).unwrap();
+    // A server nothing listens at: the mail on disk is what is shown.
+    let config = format!(
+        "[[account]]\nname = \"work\"\naddress = \"ada@example.org\"\nauth = \"command\"\n\
+         password_cmd = [\"true\"]\nimap = {{ host = \"127.0.0.1\", port = 1 }}\n\
+         smtp = {{ host = \"127.0.0.1\", port = 1 }}\n\n[agent]\ncommand = [\"sh\", \"{}\"]\n",
+        agent.display()
+    );
+    fs::create_dir_all(home.join(".config/tuimex")).unwrap();
+    fs::write(home.join(".config/tuimex/config.toml"), config).unwrap();
+    let session = |name: &str, steps: &[&str]| {
+        let file = home.join(name);
+        fs::write(&file, steps.join("\n")).unwrap();
+        let out = on_a_pty(&home, "", &[], &[("ON_PTY_SCRIPT", file.to_str().unwrap())]);
+        let screen = String::from_utf8(out.stdout).unwrap();
+        assert_eq!(out.status.code(), Some(0), "the terminal showed {screen:?}");
+        screen
+    };
+    let kept = || {
+        let mut files = std::collections::BTreeMap::new();
+        [&data, &cache].iter().for_each(|dir| files_under(dir, &mut files));
+        // The calendar's cache is opened at every start and SQLite settles
+        // its journal when it likes; the list never writes to it.
+        files.retain(|path, _| !path.to_string_lossy().contains("calendar.sqlite"));
+        files.insert(home.join("audit"), fs::read(home.join(".local/state/tuimex/audit.jsonl")).unwrap_or_default());
+        files
+    };
+    // The rows under the newest, which is left unmarked.
+    let mark =
+        ["wait Enter open", "keys j", "keys \\x20", "keys j", "keys \\x20", "keys j", "keys \\x20", "wait 3 marked"];
+    let ask = ["keys A", "wait g   suggest for the marked rows", "keys g", "wait of 3 messages?  y yes - n no"];
+    let told = ["keys y", "wait % Suggested by an agent - 1 archive - 1 flag - 1 answer"];
+    session("marked", &[&mark[..], &["keys :q\\r"]].concat());
+    let before = kept();
+    assert!(before.keys().filter(|path| path.starts_with(&data)).count() >= 4, "the messages are kept: {before:?}");
+
+    // Asked and answered no: the command is never run.
+    session("declined", &[&mark[..], &ask[..], &["keys n", "gone y yes", "keys :q\\r"]].concat());
+    assert!(!home.join("agent-heard").exists(), "n sends nothing");
+
+    let dismiss = ["keys \\x1b", "gone Suggested by an agent", "keys :q\\r"];
+    let screen = session("asked", &[&mark[..], &ask[..], &told[..], &dismiss[..]].concat());
+    let after = kept();
+    let changed: Vec<&PathBuf> =
+        before.keys().chain(after.keys()).filter(|p| before.get(*p) != after.get(*p)).collect();
+    assert!(changed.is_empty(), "asking writes nothing to the store, the cache or the audit log: {changed:?}");
+    assert!(fs::read_dir(cache.join("agent")).unwrap().next().is_none(), "and nothing where the agent ran");
+    assert!(!screen.contains("\x1b]52") && !screen.contains('\x07'), "the escape never reaches the terminal");
+    let frames = frames(&screen);
+    let asked = frames.iter().find(|f| f.contains("of 3 messages?")).unwrap();
+    assert!(asked.contains("nothing goes to the agent until y"), "{asked}");
+    assert!(asked.contains("Send the sender, subject, date and first lines of 3 messages?  y yes - n no"), "{asked}");
+    let shown = frames.iter().find(|f| f.contains("% Suggested by an agent")).unwrap();
+    for words in [
+        "    Grace Hopper        Minutes of the board                     old  23 Nov",
+        "  + Grace Hopper        Lunch on Thursday?         answer - asks ab~  23 Nov",
+        "  + Grace Hopper        Invoice 4471 is due        flag - 52 c aGk ~  23 Nov",
+        "> + Grace Hopper        Weekly digest                        archive  23 Nov",
+        "  % Suggested by an agent - 1 archive - 1 flag - 1 answer  agent saw placehol~",
+        "y apply - Esc dismiss - Enter open - ? help",
+    ] {
+        assert!(shown.contains(words), "{words:?} is not in {shown}");
+    }
+    for never in ["not sent", "delete", "trash", "second thought", "://", "evil.example"] {
+        assert!(!shown.contains(never), "{never:?} is drawn: {shown}");
+    }
+    let heard = fs::read_to_string(home.join("agent-heard")).unwrap();
+    // The date is written in the zone of whoever runs this.
+    let (prompt, rows) = heard.split_once("\n----------\n").unwrap();
+    let dated = rows.lines().filter(|line| line.starts_with("Date: ")).count();
+    let rows: Vec<&str> = rows.lines().filter(|line| !line.starts_with("Date: ")).collect();
+    let one = |n: usize, subject: &str, first: &str| {
+        format!("Message {n}\nFrom: [person-1] <[address-1]>\nSubject: {subject}\n\n{first}\ntwo\nthree\nfour\nfive\n")
+    };
+    let expected = [
+        one(1, "Lunch on Thursday?", "Are you free at noon?"),
+        one(2, "Invoice 4471 is due", "Card [number-1] will be charged; write to [address-2]"),
+        one(3, "Weekly digest", "Read it at [link-1] [1]"),
+    ];
+    assert_eq!((dated, rows.join("\n")), (3, expected.join("\n")), "{heard}");
+    assert!(prompt.starts_with("Sort the 3 email messages below") && prompt.contains("about that message only"));
+    for name in ["Grace", "Hopper", "Ada", "example", "4111", "88213", "sixth line", "Minutes", "k1", "<t"] {
+        assert!(!heard.contains(name), "{name:?} left the machine: {heard}");
+    }
+    let log = fs::read_to_string(home.join(".local/state/tuimex/tuimex.log")).unwrap();
+    assert!(log.contains("function=\"triage\""), "the ask is logged by its function: {log}");
+    assert!(!log.contains("lunch") && !log.contains("weekly digest"), "what it said is not logged: {log}");
+
+    // Applied, then undone: the digest leaves and returns, the invoice's
+    // flag goes on and off, and the lunch is where it was throughout.
+    let apply = ["keys y", "wait + Archived 1, flagged 1 - u to undo", "gone Weekly digest"];
+    let undo = ["keys u", "wait + Undone - 1 message back in INBOX - 1 message unflagged", "wait Weekly digest"];
+    let screen = session("applied", &[&mark[..], &ask[..], &told[..], &apply[..], &undo[..], &["keys :q\\r"]].concat());
+    let frames = self::frames(&screen);
+    let applied = frames.iter().find(|f| f.contains("+ Archived 1, flagged 1")).unwrap();
+    assert!(applied.contains("Invoice 4471 is due") && applied.contains("Lunch on Thursday?"), "{applied}");
+    assert!(!applied.contains("asks about lunch"), "the suggestions went with y: {applied}");
+    let audit = fs::read_to_string(home.join(".local/state/tuimex/audit.jsonl")).unwrap_or_default();
+    assert!(!audit.contains("weekly digest") && !audit.contains("lunch"), "{audit}");
+}
+
 /// ADR-067, ADR-072: a summary that fails says how, changes nothing, and
 /// leaves the log line naming `summary`.
 #[test]
@@ -1400,6 +1539,25 @@ fn a_failed_agent_summary_is_said_and_logged_by_its_function() {
     let line = log.lines().find(|line| line.contains("the agent command failed")).unwrap_or_else(|| panic!("{log}"));
     assert!(line.contains("function=\"summary\" kind=\"exited\" status=Some(7)"), "{line}");
     assert!(!log.contains("PRINTED") && !screen.contains("PRINTED"), "{log}");
+}
+
+/// ADR-067, ADR-073: a triage that fails says how, changes nothing, and
+/// leaves the log line naming `triage`.
+#[test]
+fn a_failed_agent_triage_is_said_and_logged_by_its_function() {
+    let home = scratch_home("agent-triage-failed");
+    fs::create_dir_all(home.join(".config/tuimex")).unwrap();
+    let config = "[agent]\ncommand = [\"sh\", \"-c\", \"cat > /dev/null; echo 1 archive PRINTED; exit 7\"]\n";
+    fs::write(home.join(".config/tuimex/config.toml"), config).unwrap();
+    let env = [("ON_PTY_STEPS", ","), ("ON_PTY_PAUSE", "1")];
+    let out = on_a_pty(&home, "A,g,y,y,:q\r", &["--fixtures"], &env);
+    let screen = String::from_utf8(out.stdout).unwrap();
+    assert_eq!(out.status.code(), Some(0), "the terminal showed {screen:?}");
+    assert!(visible(&screen).contains("E :agent triage: the agent command exited with 7 - nothing changed"));
+    let log = fs::read_to_string(home.join(".local/state/tuimex/tuimex.log")).unwrap();
+    let line = log.lines().find(|line| line.contains("the agent command failed")).unwrap_or_else(|| panic!("{log}"));
+    assert!(line.contains("function=\"triage\" kind=\"exited\" status=Some(7)"), "{line}");
+    assert!(!log.contains("PRINTED") && !screen.contains("PRINTED") && !screen.contains("Archived"), "{log}");
 }
 
 /// PLAN §6.7: a first launch with no config and a terminal asks setup's

@@ -20,6 +20,7 @@ key on it is in that table.
 | `1-9` | section by position |
 | `u` | undo the last action |
 | `A` | what the agent can do here |
+| `y` `Esc` | while an agent's suggestions are beside the rows: apply the archives and flags among them, dismiss them |
 | `^l` | redraw |
 | `gc` `F2` | the calendar |
 

@@ -202,7 +202,8 @@ impl<B> Desk<B> {
         Ok(cancel)
     }
 
-    /// `:agent reply`, `:agent tidy`, `:agent write` and `:agent summary`.
+    /// `:agent reply`, `:agent tidy`, `:agent write`, `:agent summary` and
+    /// `:agent triage`.
     fn write(&mut self, serial: u64, asked: AgentAsk) {
         if self.agent.is_none() {
             return self.told.push(Event::AgentText { serial, text: Err("no [agent] table in the config".into()) });
@@ -212,6 +213,7 @@ impl<B> Desk<B> {
             AgentAsk::Tidy { .. } => "tidy",
             AgentAsk::Write { .. } => "write",
             AgentAsk::Summary { .. } => "summary",
+            AgentAsk::Triage { .. } => "triage",
         };
         let started = self.start(function, serial, move |agent, cancel| {
             let result = match &asked {
@@ -219,6 +221,7 @@ impl<B> Desk<B> {
                 AgentAsk::Tidy { body } => agent::tidy(agent, body, cancel),
                 AgentAsk::Write { request } => agent::write(agent, request, cancel),
                 AgentAsk::Summary { thread } => agent::summary(agent, thread, cancel),
+                AgentAsk::Triage { messages, count } => agent::triage(agent, messages, *count, cancel),
             };
             let cancelled = matches!(result, Err(AgentError::Cancelled));
             if let Err(error) = &result {

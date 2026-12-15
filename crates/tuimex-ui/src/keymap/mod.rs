@@ -140,7 +140,16 @@ pub const KEYMAP: &[Table] = &[
             b("agent.write", "w", "write from your words", "write from a few words"),
             b("agent.tidy", "t", "tidy, in compose", "tidy what I wrote"),
             b("agent.summary", "s", "summarise the thread", "summarise the thread"),
+            b("agent.triage", "g", "triage marked or unread", "suggest for the marked rows, or the unread"),
             b("agent.link", "l", "review a link, in links", "review this link"),
+        ],
+    },
+    Table {
+        mode: "triage",
+        title: "Suggestions (after A g)",
+        keys: &[
+            b("triage.apply", "y", "archive, flag as said", "apply"),
+            b("triage.dismiss", "Esc", "dismiss them", "dismiss"),
         ],
     },
     Table {

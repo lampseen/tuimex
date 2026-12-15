@@ -1,0 +1,4 @@
+    ✓ Signed by Priya Raman · key 7A1C55E0                                                                              
+                                                                                                                        
+                                                                                            sending in 6s · 1 not sent  
+  E :agent triage: a message is open · Esc closes it                                                                    

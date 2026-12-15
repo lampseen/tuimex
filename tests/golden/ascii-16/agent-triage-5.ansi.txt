@@ -1,0 +1,5 @@
+{magenta}>{default}   {brightyellow}work{default}       {brightblack}to Priya Raman, Dmi~{default}    {brightblack}Re: Contract draft v3 for the Halden account{default}          {brightblack}agent{cyan} - 2 files{default}  {brightblack} 13:52{default}    
+{default}    {brightblue}personal{default}   {brightblack}to Greta Holm{default}           {brightblack}Packing list for the cabin{default}                                             {brightblack} 22:15{default}    
+{default}                                                                                                                        
+{default}  {brightblack}1 of 2 -{default} 1 message                                                                        sending in 6s{brightblack} - {red}1 not sent{default}  
+{default}  {red}E :agent triage: nothing to send{brightblack} - it takes the marked rows, or the unread ones here{default}                                  

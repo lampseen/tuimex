@@ -379,6 +379,20 @@ pub fn names(thread: &[&Listed], others: &[Address]) -> Vec<String> {
     names
 }
 
+/// Rows of the list for `:agent triage` (ADR-073), numbered from 1: of
+/// each its sender, date, subject and the opening of its text as the
+/// reader shows it (ADR-017). The number is all that names a message; a
+/// body not on this machine yet leaves the headers alone.
+pub fn batch(rows: &[&Listed]) -> String {
+    let one = |(n, m): (usize, &&Listed)| {
+        let e = &m.envelope;
+        let from = e.from.iter().map(quote::written).collect::<Vec<_>>().join(", ");
+        let text = tuimex_core::opening(m.text.as_deref().unwrap_or(&m.snippet));
+        format!("Message {}\nFrom: {from}\nDate: {}\nSubject: {}\n\n{text}\n", n + 1, stamp(e.date), e.subject)
+    };
+    rows.iter().enumerate().map(one).collect::<Vec<_>>().join("\n")
+}
+
 /// The thread as the reader shows it (ADR-017), for the agent: who is
 /// replying, then each message's header block and text. A message not read
 /// yet is its opening.
