@@ -2400,6 +2400,62 @@ workflow is this repository's to keep current: default setup chose its
 own languages and moved with CodeQL, and a language added here now
 needs a line in the matrix, or it is not scanned.
 
+## ADR-067 — `doctor --agent` runs the agent command once, on a sentence with no mail in it
+
+`:agent` was reported as failing, and nothing on the machine said how. The
+command's standard error is dropped, the screen names the failure in one
+line, and the log recorded only that the command was asked and was done. `tuimex doctor` found the program and
+never ran it (ADR-031). Run by hand, the built-in command answered every
+time, so there was nothing to mend and no way to tell what had happened.
+
+`tuimex doctor --agent` runs the `[agent]` command once, through the
+function `:agent` runs it through, in the same directory and with the
+same `timeout`. What it hands over is a sentence fixed in the source,
+`Answer with the one word: ready`, and nothing else. It reports that the
+command answered and in how many seconds, or how it failed and the line
+to type to run it by hand. Without the flag doctor does what it did:
+found, never run.
+
+The strongest argument against it is that ADR-031 calls `:agent` the one
+place text leaves the machine, and this is a second: a diagnostic that
+talks to a provider, which a person runs when something is already
+wrong and they are reading less carefully. What survives of it is these
+limits. The sentence is a constant, held by a test, and nothing of a
+mailbox, the config or the machine is added to it, so it is the one place
+tuimex runs the agent without mail and the one run that carries none. It
+happens only for the flag, never for `tuimex doctor` alone, never from
+the interface, and never from setup. What goes still goes to the
+command's provider: with `use = "claude"`, to Anthropic.
+
+A failure of `:agent` is now one line in the log: the function (`reply`,
+`tidy`, `link`), its kind (`exited`, `signal`, `empty`, `timed-out`,
+`not-started`, `no-program`, `no-directory` when its directory could not
+be made, or `not-advice` for an answer to `link` that was not advice) and the exit status when there is one. A cancel is not a
+failure and is not logged. What the command printed, on either stream, is
+never logged and never shown, by `:agent` or by doctor: from `:agent` it
+is text made from mail, and one rule for both is harder to get wrong than
+two. Standard error stays dropped for the same reason. The person who
+needs the command's own words gets them by running the line doctor
+prints, on their own terminal, where nothing keeps them.
+
+The built-in command (ADR-031) is unchanged. It was run by hand on
+2026-12-14, as Claude CLI 2.1.347 and the three earlier versions still
+installed, with the session's environment and with a bare one, and it
+answered each time; a link was advised on in 1.4 to 1.7 seconds and a
+reply written in 3 to 6, against a `timeout` of 120.
+
+Proven by
+`the_agent_command_is_found_and_run_only_when_asked_and_a_custom_one_is_not_vouched_for`,
+`a_failed_agent_command_is_logged_by_its_kind_and_status_and_never_by_what_it_printed`
+and `each_failure_has_a_kind_for_the_log_and_only_an_exit_has_a_status`.
+
+**What it costs.** `doctor --agent` is not the doctor that changes
+nothing: it makes the agent's empty directory if it is not there, spends
+a request at the provider, and can wait the whole `timeout`. It shows
+that the command answers a sentence, not that it answers a long thread.
+And a failure whose cause is in what the command printed is still one
+step away, because that step is the user's to take.
+
 ## ADR-068 — An account's folders are filled by role: the Inbox first, the Archive last
 
 A pass over an account filled its folders in the order the server listed
@@ -2530,62 +2586,6 @@ ADR-064 left.
 **What it costs.** The third raise of this budget. The download is
 0.82 MiB larger than 0.3.1's for the same program, and that is what a
 user pays for a provider that `rustls` and `ureq` now require.
-
-## ADR-067 — `doctor --agent` runs the agent command once, on a sentence with no mail in it
-
-`:agent` was reported as failing, and nothing on the machine said how. The
-command's standard error is dropped, the screen names the failure in one
-line, and the log recorded only that the command was asked and was done. `tuimex doctor` found the program and
-never ran it (ADR-031). Run by hand, the built-in command answered every
-time, so there was nothing to mend and no way to tell what had happened.
-
-`tuimex doctor --agent` runs the `[agent]` command once, through the
-function `:agent` runs it through, in the same directory and with the
-same `timeout`. What it hands over is a sentence fixed in the source,
-`Answer with the one word: ready`, and nothing else. It reports that the
-command answered and in how many seconds, or how it failed and the line
-to type to run it by hand. Without the flag doctor does what it did:
-found, never run.
-
-The strongest argument against it is that ADR-031 calls `:agent` the one
-place text leaves the machine, and this is a second: a diagnostic that
-talks to a provider, which a person runs when something is already
-wrong and they are reading less carefully. What survives of it is these
-limits. The sentence is a constant, held by a test, and nothing of a
-mailbox, the config or the machine is added to it, so it is the one place
-tuimex runs the agent without mail and the one run that carries none. It
-happens only for the flag, never for `tuimex doctor` alone, never from
-the interface, and never from setup. What goes still goes to the
-command's provider: with `use = "claude"`, to Anthropic.
-
-A failure of `:agent` is now one line in the log: the function (`reply`,
-`tidy`, `link`), its kind (`exited`, `signal`, `empty`, `timed-out`,
-`not-started`, `no-program`, `no-directory` when its directory could not
-be made, or `not-advice` for an answer to `link` that was not advice) and the exit status when there is one. A cancel is not a
-failure and is not logged. What the command printed, on either stream, is
-never logged and never shown, by `:agent` or by doctor: from `:agent` it
-is text made from mail, and one rule for both is harder to get wrong than
-two. Standard error stays dropped for the same reason. The person who
-needs the command's own words gets them by running the line doctor
-prints, on their own terminal, where nothing keeps them.
-
-The built-in command (ADR-031) is unchanged. It was run by hand on
-2026-12-14, as Claude CLI 2.1.347 and the three earlier versions still
-installed, with the session's environment and with a bare one, and it
-answered each time; a link was advised on in 1.4 to 1.7 seconds and a
-reply written in 3 to 6, against a `timeout` of 120.
-
-Proven by
-`the_agent_command_is_found_and_run_only_when_asked_and_a_custom_one_is_not_vouched_for`,
-`a_failed_agent_command_is_logged_by_its_kind_and_status_and_never_by_what_it_printed`
-and `each_failure_has_a_kind_for_the_log_and_only_an_exit_has_a_status`.
-
-**What it costs.** `doctor --agent` is not the doctor that changes
-nothing: it makes the agent's empty directory if it is not there, spends
-a request at the provider, and can wait the whole `timeout`. It shows
-that the command answers a sentence, not that it answers a long thread.
-And a failure whose cause is in what the command printed is still one
-step away, because that step is the user's to take.
 
 ## ADR-071 — `:agent write` writes a body from a few words, and nothing of a mailbox goes with them
 
