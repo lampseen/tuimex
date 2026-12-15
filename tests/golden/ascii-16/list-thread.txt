@@ -37,4 +37,4 @@
                                                                                                                         
                                                                                                                         
   6 of 28 - 1 message of the thread                                                         sending in 6s - 1 not sent  
-  Enter open - zc fold - e archive - r reply - ? help                                                                   
+  Enter open - zc fold - e archive - r reply - c write - A agent - ? help                                               

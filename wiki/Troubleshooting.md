@@ -133,8 +133,22 @@ table. See [The agent](The-agent).
 
 **`E :agent reply: the agent command took longer than 120s · nothing
 changed`** The command was stopped at its `timeout`. Other endings say
-`could not be started`, `exited with …` or `wrote nothing`; in every case
-nothing was changed.
+`could not be started`, `exited with …`, `was stopped by a signal` or
+`wrote nothing`; in every case nothing was changed. tuimex never shows
+what the command printed, because that is made from your mail. To find
+out why it failed, run `tuimex doctor --agent`: it runs the command once
+on a fixed sentence with no mail in it, says whether it answered, and
+when it did not, gives the line to type to read the command's own words.
+That sentence goes to the command's provider, which is why doctor sends
+it only when asked. The log has one line for each failure, `the agent
+command failed`, with `function`, `kind` and `status`.
+
+**`E :agent reply: the message has no Message-ID; write it, then :agent
+tidy`** tuimex finds a conversation by the `Message-ID` of the message
+answered, and this message carries none, so there is nothing to hand the
+agent. The reply is open: write it yourself, and `:agent tidy` will clean
+it up. **`E :agent reply: this draft answers no message`** is the same
+for a draft that is not a reply. Neither runs the command.
 
 ## An outside agent is refused
 

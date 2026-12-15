@@ -11,7 +11,10 @@
 {default}                                                                                                                        
 {default}  {default b}:agent{default}                                                                                                                
 {magenta}>{default}   reply [guidance]        {brightblack}write the body from the thread{default}                                                              
+{default}    write <what to say>     {brightblack}write the body from your words alone{default}                                                        
 {default}    tidy                    {brightblack}clean up the body you wrote{default}                                                                 
+{default}    summary                 {brightblack}a few lines on the thread, kept nowhere{default}                                                     
+{default}    triage                  {brightblack}suggest archive, answer, flag or leave for rows{default}                                             
 {default}    link <n>                {brightblack}ask about a link; the agent opens nothing{default}                                                   
 {default}                                                                                                                        
 {default}                                                                                                                        

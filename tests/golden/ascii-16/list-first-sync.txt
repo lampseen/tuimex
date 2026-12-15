@@ -37,4 +37,4 @@
                                                                                                                         
                                                                                                                         
   1 of 17 - 1 message                                                                 work first sync - 1,240 of 3,812  
-  Enter open - e archive - d trash - r reply - ? help                                                                   
+  Enter open - e archive - d trash - r reply - c write - A agent - ? help                                               

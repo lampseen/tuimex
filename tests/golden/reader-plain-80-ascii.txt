@@ -21,4 +21,4 @@
     2. The support clause. They want named contacts on our side. I have put     
                                                                                 
   lines 1-10 of 30                                  sending in 6s - 1 not sent  
-  r reply - e archive - n b next, previous - a files - Esc back                 
+  r reply - e archive - n b next, previous - a files - A agent - Esc back       

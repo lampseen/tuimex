@@ -1,0 +1,40 @@
+{default}  {default b}F1 Mail{default}   {brightblack}F2 Calendar{default}                                                                                                 
+{default}  {magenta b}Inbox{default} {default b}9{default}   {brightblack}Unread{default}   {brightblack}Flagged{default} {yellow}3{default}   {brightblack}Drafts{default}   {brightblack}Sent{default}   {brightblack}Archive{default}   {brightblack}Outbox{default} {red}1{default}                                                     
+{default}                                                                                                                        
+{default}  {brightblack b}Today{default}                                                                                                                 
+{magenta}>{default}   {brightyellow}work{default}       {default b}Imani Castell{default}           Invitation: Q4 roadmap review,~   {cyan}answer - wants a reply by Wednesday{default}  {brightblack} 14:05{default}    
+{default}    {brightblue}personal{default}   {default b}Jonas Becker{default}          {brightblack}>{default} Cabin weekend: who is driving?    {cyan}answer - asks if you can take a car{default}  {brightblack} 13:40{default}    
+{default}    {brightyellow}work{default}       {default b}Backup Robot{default}            [ops] Nightly backup finished with 2 wa~   {cyan}archive - automated report{default}  {brightblack} 12:58{default}    
+{default}    {brightyellow}work{default}       {default b}Priya Raman{default}           {brightblack}>{default} Contract draft v3 for the ~   {cyan}flag - new bank details, asks for haste{default}  {brightblack} 11:32{default} {yellow}!{default}  
+{default}    {brightblue}personal{default}   {default b}Fernway Weekly{default}          This week: winter routes, a gear swap and one~   {cyan}archive - newsletter{default}  {brightblack} 10:15{default}    
+{default}    {brightyellow}work{default}       {brightblack}Lars Lindqvist{default}          {brightblack}Staging database migration window{default}                             {cyan}replied{default}  {brightblack} 09:48{default}    
+{default}    {brightblue}personal{default}   {default b}Example Bank{default}            Action needed: confirm your new devi~   {cyan}leave - presses for a sign-in{default}  {brightblack} 09:02{default}    
+{default}    {brightyellow}work{default}       Mei Tanaka              Payroll corrections for November                                       {brightblack} 08:30{default} {yellow}!{default}  
+{default}                                                                                                                        
+{default}  {brightblack b}Yesterday{default}                                                                                                             
+{default}    {brightblue}personal{default}   {default b}Greta Holm{default}              Photos from Saturday                  {cyan}archive - photos, nothing asked{default}  {brightblack} 20:44{default}    
+{default}    {brightblue}personal{default}   {brightblack}Parcel Desk{default}             {brightblack}Your parcel is out for delivery{default}                                        {brightblack} 16:20{default}    
+{default}    {brightyellow}work{default}       {default b}Olu Adeyemi{default}             New keys for the shared vault              {cyan}flag - keys change tonight{default}  {brightblack} 11:05{default}    
+{default}                                                                                                                        
+{default}  {brightblack b}Past 7 days{default}                                                                                                           
+{default}    {brightyellow}work{default}       {brightblack}Imani Castell{default}           {brightblack}Budget numbers for the offsite{default}                                {cyan}replied{default}  {brightblack}21 Nov{default}    
+{brightblack}------------------------------------------------------------------------------------------------------------------------
+{default}  {default b}Invitation: Q4 roadmap review, Thu 26 Nov 10:00{default}                                                                       
+{default}                                                                                                                        
+{default}    {brightblack}From     {default b}Imani Castell{default} {brightblack}<imani@example.org>{default}                                                                          
+{default}    {brightblack}To       {default}Robin Vale {brightblack}<robin.vale@example.org>, {default}Lars Lindqvist {brightblack}<lars@example.org>, {default}Mei Tanaka {brightblack}<mei@example.org>,{default}      
+{default}    {brightblack}         {default}Dmitri Volkov {brightblack}<dmitri@example.org>{default}                                                                         
+{default}                                                                                                                        
+{default}    The pre-read is the roadmap document from last week. Please answer by                                               
+{default}    Wednesday so I can book the right room.                                                                             
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}  {cyan}% Suggested by an agent{brightblack} - 3 archive - 2 flag - 3 answer{default}    {brightblack}agent saw placeholders for{default} 10 people, 9 addresses, 1 link  
+{default}  y {brightblack}apply - {default}Esc {brightblack}dismiss - {default}Enter {brightblack}open - {default}? {brightblack}help{default}                                                                           

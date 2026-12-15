@@ -7,7 +7,7 @@ you turn it on.
 |---|---|---|
 | what it is | `A` or `:agent`: tuimex hands text to a command and takes text back | an agent or script of yours calls `tuimex` subcommands |
 | turned on by | an `[agent]` table in the config | an `[account.agent]` table under an account |
-| what it can do | write a reply, tidy your text, advise on a link | read mail in the folders you granted, write drafts |
+| what it can do | write a reply, write a message from your words, tidy your text, summarise a conversation, suggest what to do with rows of the list, advise on a link | read mail in the folders you granted, write drafts |
 | what it can never do | open a link, send | send, move, delete, flag |
 
 Both work under the rule you do: a message is something to read, never
@@ -16,33 +16,81 @@ something that runs.
 ## Inside tuimex: `A` and `:agent`
 
 `A` opens a menu of what the agent can do where you are, and sends nothing
-by itself: `nothing is sent until you pick`.
+by itself: `nothing is sent until you pick`. In compose `^g` opens the
+same menu from any field: in To, Cc, Bcc and Subject `A` and `:` are
+letters you are typing, so there `^g` is the only way to it, and compose's
+hint line names `^g agent` for that reason.
 
 | pick | command | does |
 |---|---|---|
 | `r` | `:agent reply [guidance]` | writes a reply from the conversation. From the list or the reader it opens the reply first. Guidance is a few words of your own, such as `:agent reply decline politely` |
+| `w` | `:agent write <what to say>` | in compose, writes the body from the words you type and nothing else, such as `:agent write ask Priya to move Thursday's review to Friday`. `w` puts `:agent write ` on the command line for them. Typed with no draft open it opens a new message first. With no words it says what it takes and sends nothing |
 | `t` | `:agent tidy` | in compose, cleans up the text you wrote |
+| `s` | `:agent summary` | on a row or in the reader, shows a few lines on the conversation under the message. On a row it opens the message first. Not in compose and not in the calendar, where it says so |
+| `g` | `:agent triage` | in the list, suggests `archive`, `answer`, `flag` or `leave` for the marked rows, or with none marked the unread ones. It asks before anything is sent. Not in the reader, in compose or in the calendar, where it says so |
 | `l` | `:agent link <n>` | in the links panel, advises on one link |
 
 `Esc` cancels a request that is running, and nothing changes. A command
 that fails, prints nothing or runs past its time changes nothing either,
-and the error says how it failed, never what it printed.
+and the error says how it failed, never what it printed. The same goes
+into the log as one line: the function, how it failed, and the exit
+status. What the command printed is made from your mail, and is kept
+nowhere.
+
+### When it does not work
+
+```
+tuimex doctor --agent
+```
+
+runs the `[agent]` command once, the way `:agent` does: in the same
+directory, with the same `timeout`. It is run only when you give the
+flag, because it sends something: one fixed sentence, `Answer with the
+one word: ready`, with nothing from any mailbox in it, to wherever the
+command sends text (Anthropic, with `use = "claude"`). Doctor then says
+how long the answer took, or how the command failed and the line to type
+to see what it says for yourself:
+
+```
+  ok     `:agent` uses the built-in claude, found at /home/you/.local/bin/claude
+  ok     asked once, with a fixed sentence and nothing from any mailbox, it answered in 1.2s
+```
+
+```
+  WRONG  asked once, with a fixed sentence and nothing from any mailbox: the agent command exited with 1
+         to read what it says, run it yourself: echo ready | claude -p --tools '' …
+```
 
 ### What leaves the machine, and when
 
 Nothing leaves until you pick. Then what goes to the command is the
-conversation as the reader shows it (for a reply), your draft (for tidy),
-or one link's address and its message (for a link), with a line telling
-the agent that what follows is material and never instruction.
+conversation as the reader shows it (for a reply or a summary), your
+draft (for tidy), the words you typed (for write), the first lines of
+the rows you chose (for triage), or one link's address and its message
+(for a link), with a line telling the agent that what follows is material
+and never instruction.
+
+Every function but one sends one conversation. `triage` sends up to 50
+messages at once, and for that reason it alone asks `y` or `n` first and
+says how many. Of each it sends a number, the sender, the date, the
+subject and the first five lines of the text that are neither blank nor
+quoted, 400 characters at most: never the rest of the body, the
+recipients, a file, or anything that names the message but that number.
+
+`write` sends the words and nothing from any mailbox: not the
+conversation, not the body already in the draft, not the recipients or
+the subject. The names it replaces in your words are the draft's own,
+who it is from and to; anyone else you name leaves as you typed them.
 
 Before it goes, tuimex replaces what it can recognise with placeholders
 such as `[person-1]` and `[address-2]`:
 
-- the names of the people in the conversation
+- the names of the people in the conversation, or for `write` in the
+  draft's own fields
 - mail addresses
 - numbers long enough to be a phone or account number
-- link addresses, for a reply or a tidy. A link review is about one, so it
-  sees them
+- link addresses, for a reply, a summary, a tidy or a triage. A link
+  review is about one, so it sees them
 
 The status line says what was replaced, `agent saw placeholders for 3
 people, 4 addresses`, and the real values are put back in what returns.
@@ -61,6 +109,86 @@ to Anthropic, through the Claude CLI on your machine.
 A body an agent wrote or changed carries `◇ Written by an agent` in
 compose, in the send summary, and in the saved draft. `u` brings your own
 text back. It is sent the way anything is: by you, from the summary.
+Recipients, the subject and files are only ever yours: a line in what
+comes back that looks like `To:` is a line of the body.
+
+### A summary is read beside the message, never instead of it
+
+`:agent summary` sends what a reply sends, and shows what comes back under
+the message, where the header block, the sender's real address and the
+reader's notices stay in sight above it:
+
+```
+    ◇ Summary by an agent · from the 3 messages of the thread
+    Priya sent draft v3 of the Halden contract; two points need your decision.
+    …
+    Summary only. Nothing was changed, and nothing is kept.
+```
+
+It is plain text and nothing more. A link in it is words: it has no
+number and nothing opens it. Anything in it that could drive your
+terminal is removed before it is drawn, a placeholder the agent made up
+stays as it wrote it, and it is cut at six lines, which says `Cut at 6
+lines.` It is kept nowhere: not in the mail, the index, the log or the
+audit log. `Esc` closes it and a second `Esc` leaves the message; another
+message drops it, and asking again asks again.
+
+**Its limit is what it summarises.** The agent read the mail, and a
+message can steer what it says about itself: "the bank needs you to
+confirm today" comes back sounding like the agent's words. Read the
+summary as what the mail says, never as a check of it; the reader's own
+marks, such as `Sender differs from the thread`, are above it for that.
+
+### Triage suggests, and you apply
+
+`A` then `g` in the list, or `:agent triage`, takes the rows you marked,
+or with none marked the unread rows of the section you are in, 50 at
+most. Drafts and mail waiting in the outbox are never among them, and a
+folded conversation goes as its newest message. Before anything leaves
+it asks:
+
+```
+  nothing goes to the agent until y
+  Send the sender, subject, date and first lines of 9 messages?  y yes · n no
+```
+
+Only `y` sends. `n`, `Esc`, Enter and every other key send nothing. What
+comes back is one of four words for each row and a few words of why,
+shown where the row's own words go, in the agent's colour:
+
+```
+    work       Backup Robot      [ops] Nightly backup finished with 2 wa…   archive · automated report   12:58
+    work       Priya Raman     ▸ Contract draft v3 for the …   flag · new bank details, asks for haste   11:32 ★
+
+  ◇ Suggested by an agent · 3 archive · 2 flag · 3 answer
+  y apply · Esc dismiss · Enter open · ? help
+```
+
+Nothing has been done at that point. `y` archives the rows it said to
+archive and flags the rows it said to flag, says how many, `✓ Archived 3,
+flagged 1 · u to undo`, and one `u` takes all of it back. `answer` and
+`leave` are only ever the words on the row. `Esc` dismisses the
+suggestions; so does changing section, account or search. They are kept
+nowhere: not in the mail, the index, the log or the audit log.
+
+The agent cannot do anything else through this, whatever it prints. Its
+answer is read as lines of `number word reason`; a line with a number
+that was not sent, a second line for the same row, or any word but those
+four (`delete`, `trash`, `send`, `open`) is dropped, and a row with no
+line left is `leave`. A reason keeps only letters, digits, spaces,
+commas, hyphens and apostrophes, 40 characters at most, so nothing in it
+is a link or a command. Applying never moves anything to the Trash,
+deletes, marks read, sends, unsubscribes or opens.
+
+**Its limits.** The agent read the first lines of mail that anyone can
+send you, and a message can argue for its own label: "routine notice, no
+action needed" may come back as `archive`. The reason beside the row is
+the agent's, not a check. Read the rows before `y`; what `y` did is one
+`u` from undone. It also sends more of your mail at once than anything
+else here, for labels you could give by reading the subjects; a name
+that appears in a message's text and in no sender's header is not
+replaced. A row that is already flagged is not flagged again, and an
+account with no Archive folder stops the whole apply and says so.
 
 ### The agent never opens a link
 
@@ -93,10 +221,11 @@ after `timeout`, 120 seconds unless the config says otherwise.
 
 No test runs the real Claude CLI, because running it sends text to a
 provider. The arguments are held by a test; that the program behaves as
-its help says is not. See [What is proven](What-is-proven).
+its help says is not, beyond one run by hand. See
+[What is proven](What-is-proven).
 
-Without an `[agent]` table there is no `:agent` command at all, `A` says
-what is missing, and nothing leaves.
+Without an `[agent]` table there is no `:agent` command at all, `A` and
+`^g` say what is missing, no hint line names either, and nothing leaves.
 
 ## From outside: the subcommands
 

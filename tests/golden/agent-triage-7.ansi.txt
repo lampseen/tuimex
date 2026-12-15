@@ -1,0 +1,4 @@
+{fg}    {ok}✓ Signed by Priya Raman{dim} · key 7A1C55E0{fg}                                                                              
+{fg}                                                                                                                        
+{fg}                                                                                            sending in 6s{dim} · {err}1 not sent{fg}  
+{fg}  {err}E :agent triage: a message is open{dim} · Esc closes it{fg}                                                                    

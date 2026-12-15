@@ -40,9 +40,11 @@ jobs:
           test "v$v" = "${GITHUB_REF_NAME}" || { echo "::error::tag ${GITHUB_REF_NAME} but Cargo.toml says $v"; exit 1; }
 
   # Every target is built on a runner of its own system, and the two Linux
-  # ones on one of its own architecture: SQLite and ring are C, compiled by
+  # ones on one of its own architecture: SQLite and aws-lc are C, compiled by
   # the `cc` each image carries (gcc on the Ubuntu images, Apple's clang on
   # the Mac ones), so no cross toolchain or sysroot is installed here.
+  # aws-lc is built from the sources and bindings its crate ships generated
+  # for these four targets, so it needs no cmake, Go or Perl (ADR-069).
   build:
     needs: check
     strategy:

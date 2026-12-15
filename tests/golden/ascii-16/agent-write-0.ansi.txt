@@ -1,0 +1,5 @@
+{default}    {brightblack}Subject  {default b}Thursday's review{default}                                                                                          
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}  :agent write ask Priya to move Thursday's review to Friday at ten{black bg=magenta} {default}                                                    

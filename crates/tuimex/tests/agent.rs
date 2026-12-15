@@ -772,7 +772,7 @@ fn the_binary_has_no_subcommand_outside_the_list() {
         let expected: BTreeSet<String> = flags.iter().chain(&["--config", "--help"]).map(|f| f.to_string()).collect();
         assert_eq!(long_flags(&help(&[name])), expected, "the flags of `tuimex {name}`");
     }
-    let doctor: BTreeSet<String> = ["--redact", "--config", "--help"].map(String::from).into();
+    let doctor: BTreeSet<String> = ["--redact", "--agent", "--config", "--help"].map(String::from).into();
     assert_eq!(long_flags(&help(&["doctor"])), doctor, "the flags of `tuimex doctor`");
     for verb in ["send", "move", "delete", "trash", "archive", "flag", "raw", "html", "help"] {
         let out = Command::new(env!("CARGO_BIN_EXE_tuimex"))

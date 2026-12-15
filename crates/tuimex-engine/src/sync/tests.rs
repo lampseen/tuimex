@@ -295,14 +295,14 @@ fn an_account_pass_syncs_every_folder_with_a_role_and_those_the_config_names() {
         events.into_iter().filter_map(folder).collect()
     };
     let named = |pairs: &[(&str, usize)]| pairs.iter().map(|(f, n)| (f.to_string(), *n)).collect::<Vec<_>>();
-    assert_eq!(synced(account_pass(&w, &the_account(&[]))), named(&[("INBOX", 1), ("Archive", 1), ("Trash", 0)]));
+    assert_eq!(synced(account_pass(&w, &the_account(&[]))), named(&[("INBOX", 1), ("Trash", 0), ("Archive", 1)]));
     let roles = |w: &World| -> Vec<(String, Role)> {
         w.store.run(|s| s.folders()).unwrap().into_iter().map(|f| (f.name, f.role)).collect()
     };
     let want = [("Archive", Role::Archive), ("INBOX", Role::Inbox), ("Trash", Role::Trash)];
     assert_eq!(roles(&w), want.map(|(f, r)| (f.to_string(), r)));
     let again = account_pass(&w, &the_account(&["Projects"]));
-    assert_eq!(synced(again), named(&[("INBOX", 0), ("Archive", 0), ("Trash", 0), ("Projects", 1)]));
+    assert_eq!(synced(again), named(&[("INBOX", 0), ("Trash", 0), ("Projects", 1), ("Archive", 0)]));
     assert_eq!(w.here("Projects")[0].1, "message 3");
 }
 
@@ -341,6 +341,80 @@ fn a_first_sync_says_how_far_it_has_got_after_each_batch_and_a_later_pass_says_n
     w.deliver(251);
     pass(&w);
     assert_eq!(said.borrow().len(), 3, "new mail in a folder already here is not a first sync");
+}
+
+/// The folders an account pass fills, in the order it fills them.
+fn filled(events: Vec<Event>) -> Vec<String> {
+    let folder = |e| if let Event::Synced { folder: FolderId(f), .. } = e { Some(f) } else { None };
+    events.into_iter().filter_map(folder).collect()
+}
+
+/// A server listing exactly `folders`, each with its SPECIAL-USE
+/// attributes, in that order.
+fn listing(name: &str, capabilities: Capabilities, folders: &[(&str, &[&str])]) -> World {
+    let w = world(name, capabilities);
+    for folder in ["INBOX", "Archive", "Trash", "Projects"] {
+        w.server.remove_folder(folder);
+    }
+    for (n, (folder, attributes)) in folders.iter().enumerate() {
+        w.server.add_folder(folder, attributes, 20 + n as u32);
+    }
+    w
+}
+
+#[test]
+fn a_gmail_account_fills_the_inbox_then_sent_drafts_spam_and_trash_then_named_folders_and_all_mail_last() {
+    let w = listing(
+        "gmail-order",
+        Capabilities { gmail: true, ..ALL },
+        &[
+            ("INBOX", &[]),
+            ("Receipts", &[]),
+            ("[Gmail]/All Mail", &["\\All"]),
+            ("[Gmail]/Drafts", &["\\Drafts"]),
+            ("[Gmail]/Sent Mail", &["\\Sent"]),
+            ("[Gmail]/Spam", &["\\Junk"]),
+            ("[Gmail]/Trash", &["\\Trash"]),
+        ],
+    );
+    w.server.deliver("[Gmail]/All Mail", &message(1), SEEN, NOW);
+    let want = [
+        "INBOX",
+        "[Gmail]/Drafts",
+        "[Gmail]/Sent Mail",
+        "[Gmail]/Spam",
+        "[Gmail]/Trash",
+        "Receipts",
+        "[Gmail]/All Mail",
+    ];
+    assert_eq!(filled(account_pass(&w, &the_account(&["Receipts"]))), want);
+    assert_eq!(filled(account_pass(&w, &the_account(&["Receipts"]))), want, "and the same on every pass after it");
+}
+
+#[test]
+fn folders_of_one_rank_are_filled_in_the_order_the_server_lists_them() {
+    let w = listing(
+        "rank-order",
+        ALL,
+        &[
+            ("Zeta", &[]),
+            ("Trash", &["\\Trash"]),
+            ("Junk", &["\\Junk"]),
+            ("Alpha", &[]),
+            ("Sent", &["\\Sent"]),
+            ("Drafts", &["\\Drafts"]),
+            ("INBOX", &[]),
+        ],
+    );
+    let want = ["INBOX", "Trash", "Junk", "Sent", "Drafts", "Zeta", "Alpha"];
+    assert_eq!(filled(account_pass(&w, &the_account(&["Zeta", "Alpha"]))), want);
+}
+
+#[test]
+fn a_server_with_no_archive_only_has_the_inbox_and_the_small_role_folders_moved_ahead_of_named_folders() {
+    let w =
+        listing("no-archive-order", ALL, &[("Projects", &[]), ("Sent", &["\\Sent"]), ("INBOX", &[]), ("Trash", &[])]);
+    assert_eq!(filled(account_pass(&w, &the_account(&["Projects"]))), ["INBOX", "Sent", "Trash", "Projects"]);
 }
 
 /// A first sync shows the Inbox long before it has reached the Archive.

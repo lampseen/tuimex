@@ -3,7 +3,7 @@
   Commands                                                                                                              
 ▌   archive                 archive what is selected                                                                    
     account [name]          show one account only; alone, every account                                                 
-    agent reply|tidy|link   reply, tidy or link: hand text to the agent                                                 
+    agent reply|write|tidy|summary|triage|linkreply, write, tidy, summary, triage, link: hand text to the agent         
                                                                                                                         
   2 of 24 · thread of 5                                                                     sending in 6s · 1 not sent  
   :archive                                                                                                              

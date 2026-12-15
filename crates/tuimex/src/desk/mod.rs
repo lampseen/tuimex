@@ -38,8 +38,17 @@ pub struct Desk<B> {
     done: (Sender<Option<Event>>, Receiver<Option<Event>>),
     /// How many of those threads have not ended.
     jobs: usize,
-    /// Stops the command `:agent reply` or `:agent tidy` started.
+    /// Stops the command `:agent reply`, `tidy`, `write` or `summary` started.
     running: Option<Cancel>,
+}
+
+/// One log line for a run that failed: the function, how it failed and its
+/// exit status. What the command printed is text made from mail, and is
+/// in no line (ADR-067). A cancel is the user's doing, and not a failure.
+fn log_failure(function: &str, (kind, status): (&str, Option<i32>)) {
+    if kind != "cancelled" {
+        tracing::warn!(function, kind, ?status, "the agent command failed; `tuimex doctor --agent` tries it");
+    }
 }
 
 /// The `[agent]` table as the engine takes it.
@@ -174,12 +183,11 @@ impl<B> Desk<B> {
         function: &'static str,
         serial: u64,
         job: impl FnOnce(&Agent, &Cancel) -> Option<Event> + Send + 'static,
-    ) -> Option<Cancel> {
-        let agent = self.agent.clone()?;
+    ) -> Result<Cancel, String> {
+        let agent = self.agent.clone().ok_or("no [agent] table in the config")?;
         if let Err(e) = files::private_dir(&agent.dir) {
-            let (reason, hint) = (format!("{}: {e}", agent.dir.display()), String::new());
-            self.told.push(Event::ActionFailed { serial, reason, hint });
-            return None;
+            log_failure(function, ("no-directory", None));
+            return Err(format!("{}: {e}", agent.dir.display()));
         }
         let (cancel, done) = (Cancel::default(), self.done.0.clone());
         let stop = cancel.clone();
@@ -191,23 +199,42 @@ impl<B> Desk<B> {
             // Nobody is listening once tuimex is on its way out.
             let _ = done.send(told);
         });
-        Some(cancel)
+        Ok(cancel)
     }
 
-    /// `:agent reply` and `:agent tidy`.
+    /// `:agent reply`, `:agent tidy`, `:agent write`, `:agent summary` and
+    /// `:agent triage`.
     fn write(&mut self, serial: u64, asked: AgentAsk) {
         if self.agent.is_none() {
             return self.told.push(Event::AgentText { serial, text: Err("no [agent] table in the config".into()) });
         }
-        let function = if matches!(asked, AgentAsk::Tidy { .. }) { "tidy" } else { "reply" };
-        self.running = self.start(function, serial, move |agent, cancel| {
+        let function = match asked {
+            AgentAsk::Reply { .. } => "reply",
+            AgentAsk::Tidy { .. } => "tidy",
+            AgentAsk::Write { .. } => "write",
+            AgentAsk::Summary { .. } => "summary",
+            AgentAsk::Triage { .. } => "triage",
+        };
+        let started = self.start(function, serial, move |agent, cancel| {
             let result = match &asked {
                 AgentAsk::Reply { thread, guidance } => agent::reply(agent, thread, guidance, cancel),
                 AgentAsk::Tidy { body } => agent::tidy(agent, body, cancel),
+                AgentAsk::Write { request } => agent::write(agent, request, cancel),
+                AgentAsk::Summary { thread } => agent::summary(agent, thread, cancel),
+                AgentAsk::Triage { messages, count } => agent::triage(agent, messages, *count, cancel),
             };
             let cancelled = matches!(result, Err(AgentError::Cancelled));
+            if let Err(error) = &result {
+                log_failure(function, error.kind());
+            }
             (!cancelled).then(|| Event::AgentText { serial, text: result.map_err(|e| e.to_string()) })
         });
+        // Compose or the reader waits on this serial, so a command that was never
+        // started is told to it as one that failed is.
+        match started {
+            Ok(cancel) => self.running = Some(cancel),
+            Err(reason) => self.told.push(Event::AgentText { serial, text: Err(reason) }),
+        }
     }
 
     /// `:agent link <n>`: the link, what the assessment found (ADR-018)
@@ -228,9 +255,11 @@ impl<B> Desk<B> {
         let shown = link.shown.clone();
         self.told.push(Event::AgentAsked { serial, replaced: redacted.replaced() });
         // Not stopped by Esc: the question it joins is answered without it.
-        self.start("link", serial, move |agent, cancel| {
+        let started = self.start("link", serial, move |agent, cancel| {
             let said = agent::advise_link(agent, &assessed.url, &shown, &assessed.warnings, &redacted.text, cancel);
-            let advice = said.map_err(|e| e.to_string()).and_then(|text| {
+            let answered = said.is_ok();
+            let advice = said.inspect_err(|e| log_failure("link", e.kind())).map_err(|e| e.to_string());
+            let advice = advice.and_then(|text| {
                 let line = redacted.restore(text.lines().next().unwrap_or_default());
                 let line: String = line.chars().filter(|c| !c.is_control()).collect();
                 let (advice, why) = line.split_once(':').ok_or("the agent's answer was not advice")?;
@@ -240,11 +269,17 @@ impl<B> Desk<B> {
                     .then(|| (advice, why.trim().to_string()))
                     .ok_or_else(|| "the agent's answer was not advice".to_string())
             });
+            if answered && advice.is_err() {
+                log_failure("link", ("not-advice", None));
+            }
             Some(match advice {
                 Ok((advice, why)) => Event::AgentAdvice { serial, advice, why },
                 Err(reason) => Event::ActionFailed { serial, reason, hint: String::new() },
             })
         });
+        if let Err(reason) = started {
+            self.told.push(failed(&reason));
+        }
     }
 }
 

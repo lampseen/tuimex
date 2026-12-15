@@ -87,7 +87,7 @@ fn the_hint_for_a_held_message_offers_to_take_it_back() {
     let held = fx::outbox();
     let rows = outbox(&held);
     assert_eq!(rows[0].from, "to Tomas Ferreira");
-    assert_eq!(text(&list_hint(Some(&rows[0]), &[], false)), "  u back to Drafts · ? help");
+    assert_eq!(text(&list_hint(Some(&rows[0]), &[], false, true)), "  u back to Drafts · ? help");
 }
 
 #[test]

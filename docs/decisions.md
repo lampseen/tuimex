@@ -83,6 +83,8 @@ pullpen has five of.
 
 *2026-11-24: and then ADR-063's; the binary figure is ADR-064's.*
 
+*2026-12-14: the binary figure is ADR-070's.*
+
 ## ADR-005 — The dependency ceiling is a list
 
 The crates tuimex may depend on are the list in PLAN §1. Adding one takes a
@@ -721,6 +723,20 @@ a key, where each applies: `r` on a row, in the reader and in compose,
 pick is the asking, as typing the command is, and with no `[agent]`
 table the key says so and offers nothing.
 
+*2026-12-14: a fourth function, `:agent write`; see ADR-071.*
+
+*2026-12-14: a fifth, `:agent summary`, in the reader; see ADR-072.*
+
+*2026-12-14: a sixth, `:agent triage`, over rows of the list; see ADR-073.*
+
+*2026-12-14: `^g` opens the menu from any field of compose.* A new
+message opens in To, where `A` and `:` are letters, so the agent could
+not be reached without leaving the field. The chord is compose's alone,
+sends nothing, and is what compose's hint line names. `^g` because `^a`,
+`^s` and `^d` are compose's already, `^w` and `^u` erase, `^l` redraws,
+and `^c`, `^z`, `^q`, `^h`, `^i`, `^j`, `^m` and `^[` belong to the
+terminal; `^b` is tmux's prefix and `^g` is nobody's.
+
 ## ADR-034 — A message that was moved is found again by its Message-ID
 
 After a move or an append the engine asks the target folder which UID holds
@@ -1317,7 +1333,7 @@ The targets are the systems v1 supports on the architectures each is
 sold with: `x86_64-unknown-linux-gnu` on `ubuntu-22.04`,
 `aarch64-unknown-linux-gnu` on `ubuntu-22.04-arm`, and
 `x86_64-apple-darwin` on `macos-latest` and `aarch64-apple-darwin` on
-`macos-latest`. Bundled SQLite and `ring` are C, so every target needs a
+`macos-latest`. Bundled SQLite and `aws-lc` are C, so every target needs a
 C compiler for that target. A runner of the target's own system and
 architecture has one, which is why ARM Linux is built on an ARM image and
 not cross-compiled with a second toolchain and sysroot. The Ubuntu images
@@ -2321,3 +2337,518 @@ turn it off. A map from
 cells to what was drawn there, which every screen that wants the pointer
 has to keep true; a test walks the list's at every size. Behaviour inside
 tmux and on macOS is **unverified**.
+
+## ADR-066 — CodeQL reads the code that ships, and not the tests
+
+CodeQL runs from `.github/workflows/codeql.yml` with the configuration in
+`.github/codeql/config.yml`, which leaves out every `tests.rs` and
+everything under a `tests/` directory. It replaces GitHub's default
+setup, which reads every file and has no place to say otherwise.
+
+The strongest argument against is that test code is where a real secret
+is most likely to be pasted: someone chasing a failure against their own
+account puts its password in a test for one run and commits it. The
+scanner was the only check that read a test for that, since secret
+scanning is not turned on here, and it now reads none. The answer is
+what the scanner actually found there. On 2026-11-25 `main` had 55 open
+alerts and all 55 were in tests: 28 of `rust/cleartext-logging`, an
+assertion's message printing a variable named `account` or `secret`, and
+27 of `rust/hard-coded-cryptographic-value`, a made-up password handed
+to a stand-in server. The rules match names, and a test that checks a
+secret stays out of a file has to hold one and say which account it
+belongs to. Pull request #8 was held three times on 23 such alerts, each
+dismissed by hand and cleared only at the next push (#10). A check that
+every test of ADR-010 trips is one whose alerts are dismissed unread,
+and that would hide a real one as surely as not scanning. Keeping the
+scan and triaging was the other choice in #10; Bryan chose this one.
+
+What the rest of the setup is, and why:
+
+- **Three languages: `actions`, `javascript-typescript` and `rust`.**
+  Default setup also read `python`, but the only Python here is the
+  helpers under `crates/tuimex/tests/`, which the configuration leaves
+  out, and CodeQL fails a language it finds no code in. Python outside
+  the tests puts `python` back in the matrix.
+- **Nothing is built** (`build-mode: none`). CodeQL honours
+  `paths-ignore` for Rust only when it reads the source without a build,
+  so the build mode is what makes the configuration mean anything.
+- **It runs on every pull request to `main`, every push to it and
+  weekly**, with no path filter. The ruleset's code scanning rule holds a
+  pull request until CodeQL has reported on it, and a workflow that
+  skips a markdown-only change leaves that pull request waiting for
+  good, which is why `ci.yml` skips its jobs and never its workflow.
+- **The ruleset does not change.** Its code scanning rule names the tool
+  `CodeQL` and not a job, and a workflow reports under that tool as
+  default setup did.
+
+Alerts in code that ships are untouched by this. Printing an account's
+name in `tuimex sync` or setup trips the same rule, and is still
+reviewed and dismissed one alert at a time, with its reason; no query is
+filtered out, because a filter would hide a real leak of that kind in
+the code that ships.
+
+Held by `the_jobs_that_read_prose_are_not_skipped_for_prose_and_every_job_has_a_time_limit`,
+which gives the workflow's job a time limit like every other. Nothing
+here holds what CodeQL reads; that is unproven until the workflow first
+runs on GitHub, and is seen in which files its alerts name.
+
+**What it costs.** A leak that exists only in test code is no longer
+reported, and that includes the Python helpers under
+`crates/tuimex/tests/`, which are no longer read at all. Alerts in the
+code that ships are still triaged one by one, as before. And the
+workflow is this repository's to keep current: default setup chose its
+own languages and moved with CodeQL, and a language added here now
+needs a line in the matrix, or it is not scanned.
+
+## ADR-067 — `doctor --agent` runs the agent command once, on a sentence with no mail in it
+
+`:agent` was reported as failing, and nothing on the machine said how. The
+command's standard error is dropped, the screen names the failure in one
+line, and the log recorded only that the command was asked and was done. `tuimex doctor` found the program and
+never ran it (ADR-031). Run by hand, the built-in command answered every
+time, so there was nothing to mend and no way to tell what had happened.
+
+`tuimex doctor --agent` runs the `[agent]` command once, through the
+function `:agent` runs it through, in the same directory and with the
+same `timeout`. What it hands over is a sentence fixed in the source,
+`Answer with the one word: ready`, and nothing else. It reports that the
+command answered and in how many seconds, or how it failed and the line
+to type to run it by hand. Without the flag doctor does what it did:
+found, never run.
+
+The strongest argument against it is that ADR-031 calls `:agent` the one
+place text leaves the machine, and this is a second: a diagnostic that
+talks to a provider, which a person runs when something is already
+wrong and they are reading less carefully. What survives of it is these
+limits. The sentence is a constant, held by a test, and nothing of a
+mailbox, the config or the machine is added to it, so it is the one place
+tuimex runs the agent without mail and the one run that carries none. It
+happens only for the flag, never for `tuimex doctor` alone, never from
+the interface, and never from setup. What goes still goes to the
+command's provider: with `use = "claude"`, to Anthropic.
+
+A failure of `:agent` is now one line in the log: the function (`reply`,
+`tidy`, `link`), its kind (`exited`, `signal`, `empty`, `timed-out`,
+`not-started`, `no-program`, `no-directory` when its directory could not
+be made, or `not-advice` for an answer to `link` that was not advice) and the exit status when there is one. A cancel is not a
+failure and is not logged. What the command printed, on either stream, is
+never logged and never shown, by `:agent` or by doctor: from `:agent` it
+is text made from mail, and one rule for both is harder to get wrong than
+two. Standard error stays dropped for the same reason. The person who
+needs the command's own words gets them by running the line doctor
+prints, on their own terminal, where nothing keeps them.
+
+The built-in command (ADR-031) is unchanged. It was run by hand on
+2026-12-14, as Claude CLI 2.1.347 and the three earlier versions still
+installed, with the session's environment and with a bare one, and it
+answered each time; a link was advised on in 1.4 to 1.7 seconds and a
+reply written in 3 to 6, against a `timeout` of 120.
+
+Proven by
+`the_agent_command_is_found_and_run_only_when_asked_and_a_custom_one_is_not_vouched_for`,
+`a_failed_agent_command_is_logged_by_its_kind_and_status_and_never_by_what_it_printed`
+and `each_failure_has_a_kind_for_the_log_and_only_an_exit_has_a_status`.
+
+**What it costs.** `doctor --agent` is not the doctor that changes
+nothing: it makes the agent's empty directory if it is not there, spends
+a request at the provider, and can wait the whole `timeout`. It shows
+that the command answers a sentence, not that it answers a long thread.
+And a failure whose cause is in what the command printed is still one
+step away, because that step is the user's to take.
+
+## ADR-068 — An account's folders are filled by role: the Inbox first, the Archive last
+
+A pass over an account filled its folders in the order the server listed
+them. Gmail lists `[Gmail]/All Mail` before Drafts, Sent Mail, Spam and
+Trash, and All Mail holds every message the account has, so on a large
+account a first sync left Sent empty for as long as All Mail took to fill
+(#12). An account with the same folders and a small All Mail had all of
+them within minutes, and the difference read as one account being broken.
+
+`sync::account` now fills the Inbox first; then Sent, Drafts, Trash and
+Junk; then the folders the config names; and the Archive last. Folders of
+one rank keep the listing's order, and the order is the same on every
+pass. Every folder is still made known here before the first is filled
+(ADR-046), so a message archived while the Inbox is the only folder with
+mail in it waits in the journal for the Archive's turn (ADR-014). Which
+folder has which role is still `roles::assign`'s answer, and it keeps the
+listing's order; the order of filling is the sync's own question, asked
+in the one place that fills.
+
+The strongest case against is that "small" is a guess from the role. A
+Sent or a Trash can be the large folder, and on a server without `\All`
+the Archive is a folder like the rest, no larger than they are. Ordering
+by the count the server reports for each folder would be exact, and was
+considered: it costs a `STATUS` or `SELECT` per folder before the first
+is filled, a round trip each on every pass, to sort folders whose sizes
+rarely change places. Bryan chose the role.
+
+**What it costs.** The Archive is the last folder to hear of a change on
+every pass, not only the first; a later pass is short, so that is seconds.
+On Gmail a sent message is also in All Mail, so once a first sync ends
+nothing was missing; the order matters during it, once per account. A
+harness that waits for the end of a pass now waits for the Archive, where
+it waited for the Trash.
+
+Proven against `FakeRemote` by
+`a_gmail_account_fills_the_inbox_then_sent_drafts_spam_and_trash_then_named_folders_and_all_mail_last`,
+`folders_of_one_rank_are_filled_in_the_order_the_server_lists_them` and
+`a_server_with_no_archive_only_has_the_inbox_and_the_small_role_folders_moved_ahead_of_named_folders`.
+
+## ADR-069 — TLS has one crypto provider, `aws-lc-rs`
+
+`rustls`, `lettre` and `ureq` are built with the `aws-lc-rs` provider, and
+nothing links `ring`. The engine hands
+`rustls::crypto::aws_lc_rs::default_provider()` to each IMAP connection
+and certificate check (ADR-029); `lettre` and `ureq` take the same
+provider from their features. No line is added to PLAN §1's list:
+`aws-lc-rs` and its C library come with `rustls`, as `ring` did.
+
+The case against is strong. `ring` is small, and much of it has been
+audited. aws-lc is Amazon's fork of BoringSSL: far more C and assembly,
+compiled on every release runner, in a binary that was at 97% of
+ADR-064's budget before it. It costs 864,256 bytes built as ADR-070
+builds it, and 2,154,496 built as it comes.
+
+It survives because keeping `ring` no longer holds still. `rustls`
+0.23.48 deprecates its `ring` provider for having no post-quantum key
+exchange, and `ureq` 3.6.0 has no `ring` feature. Keeping it would mean
+building `ureq` without a provider, handing one to every agent, and
+allowing the deprecation; or holding both crates back, so that a TLS fix
+released only in a newer version could not be taken. `aws-lc-rs` is the
+provider `rustls` builds by default and tests first. Its key exchange
+offers X25519MLKEM768 first, a hybrid that holds while either half does,
+so with a server that accepts it, mail recorded in transit today is not
+left for a quantum computer to open later. `rustls`'s `prefer-post-quantum` feature is left off: in 0.23.49
+it is obsolete and does nothing, and the order is already that.
+
+On the four targets of ADR-051 `aws-lc-sys` uses the bindings and
+assembly it ships generated, and compiles them with the target's `cc`,
+as SQLite is compiled. `cmake`, NASM, Go, Perl and `bindgen` are not run:
+on x86-64 Linux on 2026-12-14 the build passed with each replaced by a
+program that fails and logs, and none was called. The `cmake` crate is
+still compiled, as a build dependency, and not used. The ARM and Mac
+builds read the same build script and are unproven until `release.yml`
+runs. Before compiling, `aws-lc-sys` looks for an AWS-LC already
+installed (through `OPENSSL_DIR` and `pkg-config`) and links one it finds;
+an OpenSSL is passed over, and the binary measured links no `libcrypto`.
+
+`Cargo.lock` still names `ring`, as an optional dependency of
+`rustls-webpki` whose `alloc` feature says `ring?/alloc`; Cargo locks
+what a weak feature names even when nothing turns it on. `cargo tree -i
+ring --target all` finds nothing, and the build compiles no `ring`.
+
+A handshake through the new provider is proven only by `make
+real-server`, against GreenMail and Dovecot; `make check` compiles it but
+makes no TLS connection.
+
+**What it costs.** A C library many times `ring`'s size, which the
+release builds compile on every runner and whose own build script decides
+how. The size, in ADR-070. And a setting in `.cargo/config.toml` that a
+build outside this checkout, such as `cargo install --git`, does not
+read: such a binary works the same and is 1.2 MiB larger.
+
+## ADR-070 — The binary budget is 19 MiB
+
+`MAX_BINARY_BYTES` goes from 18,874,368 to 19,922,944. The other three
+budgets stand.
+
+ADR-069 replaces `ring` with `aws-lc-rs`. Measured on x86-64 Linux
+(rustc 1.100.0, thin LTO, one codegen unit, stripped), each built from the
+same tree:
+
+| Build | Bytes |
+|---|---|
+| `ring` | 18,261,968 |
+| `aws-lc-rs`, as it comes | 20,416,464 |
+| with `AWS_LC_SYS_SMALL` | 19,126,224 |
+| and without jitter entropy as well | 19,101,648 |
+
+The strongest argument against is ADR-049's, made sharper: this is the
+third raise in three weeks, and it buys no feature a user can see. The
+answer is that the swap is not optional (ADR-069), and that what could be
+shed without cutting anything was. `AWS_LC_SYS_SMALL`, set for every build
+in `.cargo/config.toml`, compiles aws-lc with `OPENSSL_SMALL`: the same
+algorithms, from smaller precomputed tables, without the AVX-512
+assembly. That is 1,290,240 bytes, about 680,000 of them two routines for
+AES-GCM on AVX-512 processors. What it costs is speed in bulk encryption
+and in elliptic-curve arithmetic, which a mail client spends a few
+handshakes and a few megabytes on. Turning jitter entropy off would save
+24,576 bytes more and remove one of aws-lc's sources of randomness, so it
+stays on. Narrowing the provider's cipher suites or groups would leave
+servers that need them unreachable, which is a feature cut; it was not
+measured.
+
+The measurement with `AWS_LC_SYS_SMALL` is 251,856 bytes over ADR-064's
+cap. 19 MiB is it plus 796,720 bytes, 0.76 MiB, about the headroom
+ADR-064 left.
+
+**What it costs.** The third raise of this budget. The download is
+0.82 MiB larger than 0.3.1's for the same program, and that is what a
+user pays for a provider that `rustls` and `ureq` now require.
+
+## ADR-071 — `:agent write` writes a body from a few words, and nothing of a mailbox goes with them
+
+ADR-031 gave `:agent` three functions. This adds a fourth, asked for by
+Bryan: `:agent write <what to say>`, in compose, and `w` on the menu `A`
+opens there, which puts `:agent write ` on the command line for the
+words. Typed with no draft open it opens a new message first, as `reply`
+opens the reply.
+
+The strongest case against it comes first. ADR-031 fixed the list at
+three so that text leaves the machine rarely and for reasons that can be
+named; a fourth is the first step of a list that grows, and each step
+will look as small as this one. And a body written from a few words is
+the easiest way there is to send something the sender did not really
+write: `reply` and `tidy` start from a conversation or a draft the person
+has read or written, and this starts from a sentence.
+
+What survives it is these limits, each held by a test:
+
+- What leaves is the words typed after `write` and the fixed rules, and
+  nothing else: not the thread, not the body already written, not the
+  recipients, the subject or the identity. The words go through the same
+  redaction as a reply's guidance, with the draft's own names (who it is
+  from and to, and the thread's when it answers one) as the names it
+  looks for, and the status line says what was replaced.
+- The prompt calls the words a brief for what the email says and never a
+  task, under the same rules as every function: tools off, nothing
+  opened, nothing fetched. A request that says otherwise can change the
+  words of the body and nothing more, because text is all that returns.
+- What returns is the body, and only the body. Recipients, subject,
+  identity and attachments are never taken from it; a line in it that
+  looks like a header is a line of the body. A body already there is
+  replaced, and `u` brings it back, as for a reply.
+- The body is marked `◇ Written by an agent` in compose, the send summary
+  and the saved draft, and it is sent only by the person, from the
+  summary (ADR-015, ADR-016).
+- With no words it says what it takes and sends nothing. A failure, a
+  cancel or a timeout changes nothing, as for a reply, and the log line
+  of ADR-067 names `write`.
+
+Proven by
+`agent_write_sends_the_words_alone_redacted_and_nothing_from_the_mailbox`,
+`agent_write_output_is_only_ever_the_body_and_u_restores_the_user_s_text`,
+`agent_write_asks_for_words_refuses_none_and_opens_a_new_message`,
+`a_failing_agent_write_leaves_the_draft_as_it_was`,
+`the_write_prompt_is_the_request_alone_as_a_brief_under_the_rules` and,
+on a terminal with a line of shell for the command,
+`agent_write_from_the_menu_hands_over_the_words_alone_and_a_failure_is_logged`.
+
+**What it costs.** A fourth path for text to leave, and the next record
+that adds one can point at this one. Redaction knows only the names the
+draft carries: a person named in the words who is not a recipient leaves
+as written, and the status line, which says only what was replaced, does
+not say so. And a message written this way reads as the sender's when it
+arrives: the mark is on this machine, not in what is sent.
+
+## ADR-072 — `:agent summary` shows a thread in a few lines beside the message, and keeps nothing
+
+ADR-031 gave `:agent` three functions and ADR-071 a fourth. This adds a
+fifth, asked for by Bryan: `:agent summary`, and `s` on the menu `A` opens
+on a row or in the reader. On a row it opens the message first, as `reply`
+opens the reply first. In compose it is refused, `a draft is open`, and in
+the calendar as every mail command is; nothing leaves from either.
+
+The strongest case against it comes first. A summary is read instead of
+the message. A hostile message can steer what is said about it ("the bank
+needs you to confirm today"), and that sentence then reaches the reader in
+the agent's voice, with the authority of something tuimex produced, and
+without the cues the reader draws around the mail itself: the sender's real
+address, `Sender differs from the thread`, the host a link really opens.
+And it sends a whole thread to a provider for something that changes
+nothing, where `reply` at least sends it for a body the person goes on to
+read.
+
+What survives it is these limits, each held by a test:
+
+- What leaves is what `reply` hands over for the same message: the
+  conversation as the reader shows it (ADR-017), redacted the same way
+  with link addresses withheld, under the same rules, and nothing else.
+  The status line says what was replaced. A message whose thread cannot
+  be found by its `Message-ID` goes alone.
+- It is asked for one message at a time, by a key or a command, never on
+  opening or selecting.
+- What comes back is shown under the message and never in its place: the
+  header block, the reader's notices and the top of the body stay above
+  it. It is headed `◇ Summary by an agent` in the agent's colour, with the
+  number of messages it was made from, and ends `Summary only. Nothing was
+  changed, and nothing is kept.`
+- It is text and nothing more. What could drive the terminal is removed by
+  the function that makes a message's text safe (`tuimex_content::clean`),
+  before it reaches the interface; a link in it is words, with no number,
+  no place to press and nothing that opens it (ADR-008, ADR-018); a
+  placeholder it was never given stays as written; nothing in it is acted
+  on.
+- It is cut at six lines, and says so: `Cut at 6 lines.` Six fill the
+  panel and leave the header block on a screen of 24 rows, and the prompt
+  asks for no more.
+- The prompt asks for what the conversation is about, what is asked of
+  the person who would reply, and any date or amount that matters, in
+  plain lines under 70 characters, so that six of them fit 80 columns
+  unwrapped, advising nothing; the mail's own words about its summary
+  are named as material to report and never to follow.
+- It is kept nowhere: not in the Maildir, the index, the log or the audit
+  log, and no draft is made. The message is marked read only as opening
+  it marks it. `Esc` closes it, another message drops it, and asking again
+  asks again. A failure, cancel or timeout leaves the reader as it was,
+  and the log line of ADR-067 names `summary`.
+
+Proven by
+`agent_summary_sends_the_thread_a_reply_would_send_redacted_and_nothing_else`,
+`a_summary_is_drawn_as_plain_text_capped_and_nothing_in_it_is_acted_on`,
+`esc_or_another_message_drops_the_summary_and_a_failure_leaves_the_reader_as_it_was`,
+`agent_summary_opens_a_row_s_message_first_and_is_refused_in_compose_and_the_calendar`,
+`the_summary_prompt_is_the_thread_under_the_rules_and_its_own_words_stay_material`,
+`what_a_summary_returns_has_nothing_in_it_that_drives_a_terminal` and, on
+a terminal over a store on disk with a line of shell for the command,
+`agent_summary_draws_what_comes_back_safe_and_capped_and_writes_nothing`
+and `a_failed_agent_summary_is_said_and_logged_by_its_function`.
+
+**What it costs.** A fifth path for text to leave, and the whole thread
+on it, for words that are thrown away. Removing control characters takes
+an escape sequence's power and not its letters: what followed the escape
+stays on the screen as text. The case against is answered only in part: a
+summary still says what the mail wants it to say, in a calm voice, and
+the cues above it help only a reader who looks up. Six lines is a choice
+for 24 rows; a taller terminal shows no more.
+
+## ADR-073 — `:agent triage` suggests one of four words for rows of the list, and only the person's key acts
+
+ADR-031 kept mail on the machine but for one act, typed, on one message.
+This adds a sixth function, asked for by Bryan and settled by him on
+2026-12-14: `:agent triage`, and `g` on the menu `A` opens over the list.
+It sends rows of the list for a word each, and shows the words beside the
+rows.
+
+The strongest case against it comes first. Every other function sends
+one thread, for one message the person chose. This sends up to fifty
+messages' senders, subjects and first lines in one request, to be given
+labels a person gives in the same seconds by reading the subject lines
+that are already on the screen. And it puts an agent's judgement beside
+the word "archive", with the message it is judging in the prompt: to be
+archived unread is what a phishing message's author would ask for first,
+and to have a real invoice archived beside it is the second thing. A
+suggestion in the row's own line, in a calm colour, reads as the client's
+opinion. `summary` (ADR-072) could at worst say something false; this
+one sits a key away from moving mail.
+
+What survives it is these limits, each held by a test. If one of them
+goes, the function goes with it.
+
+- **The agent never acts.** What it returns is words. Nothing it says
+  moves, flags, marks, sends, deletes, opens or fetches anything, and
+  nothing it says can: the one thing done with its output is
+  `tuimex_core::suggestions`, whose result is a label from a closed set
+  and a reason of plain words.
+- **Four words.** `archive`, `answer`, `flag`, `leave`. A line counts
+  only as `<number> <word> [reason]`: the number in digits, one that was
+  sent and not yet spoken for (the first line that stands for a number
+  wins); the word exactly one of the four, in lower case. Every other
+  line is dropped: a number that was not sent, a fifth word (`delete`,
+  `trash`, `send`, `open`), prose, anything past a megabyte. A message
+  with no line that stands is `leave` with no reason, so an answer of
+  nothing, or of refusal, changes nothing.
+- **A reason is not text from the agent; it is what is left of it.** It
+  has passed `tuimex_content::clean` in the engine, as a summary does,
+  then has its placeholders put back, and then keeps only letters,
+  digits, spaces, commas, hyphens and apostrophes, cut at 40 characters
+  (`TRIAGE_REASON`). No colon, slash or full stop survives, so nothing in
+  it is an address a terminal would make a link of, a key, a command or
+  a second line.
+- **Which rows.** In the list only: the marked rows, or with none marked
+  the unread rows of what is in view, in the list's order, up to
+  `TRIAGE_MOST`, 50, in `tuimex-core`. A draft and a message in the
+  outbox are the person's own words and never go. A folded thread is one
+  row and goes as its newest message, the one the row opens. In the
+  reader and in compose it is refused in words (`a message is open`, `a
+  draft is open`), and in the calendar as every mail command is.
+- **Nothing leaves before a yes.** The command line asks, in the manner
+  of every confirm, `Send the sender, subject, date and first lines of 23
+  messages?`, and the status line says `nothing goes to the agent until
+  y`, and `the first 50 of 73 rows` when the cap cut them. Only `y`
+  sends. Enter, which is a yes to other questions, is not one here. With
+  nothing to send it says so and asks nothing.
+- **What leaves, per row:** a number from 1, the sender, the date, the
+  subject, and the first five lines of the text as the reader shows it
+  (ADR-017) that are neither blank nor quoted, cut at 400 characters
+  (`TRIAGE_LINES`, `TRIAGE_CHARS`). No recipient, no UID, key or
+  Message-ID: the number is the only name a row has outside this
+  machine. Five lines is what a person reads of a message to sort it,
+  and at 400 characters fifty rows are under 30 KB in the one request
+  made. A body not on this machine yet goes as its headers. All of it is
+  redacted as a reply is, with link addresses withheld, and the status
+  line says what was replaced. The prompt is fixed and a test holds it
+  word for word; it says that each message's text is material about that
+  message only.
+- **How it shows.** Beside each row that was sent, where the row's own
+  words go, in the agent's colour: `archive · newsletter`. The subject
+  lends room down to 24 cells; with too little for eight cells of a
+  reason the word stands alone, as it does in 80 columns. The status
+  line says `◇ Suggested by an agent` and counts them, and the hint line
+  names the two keys.
+- **Applying is the person's key.** `y` archives the rows said to be
+  archived and flags the rows said to be flagged, without a confirm and
+  with the count said, `✓ Archived 14, flagged 3 · u to undo`: ADR-015's
+  undo instead of confirm, since both are reversible and neither leaves
+  the machine's own mail. Each goes as the ask a marked batch makes, so
+  the journal, the engine and the server see the person's archive and
+  the person's flag (ADR-040), and one `u` reverses both. A row that
+  already has its flag is not flagged again; a row no longer in sight is
+  not touched; a folded thread is taken whole, as `e` takes it. `answer`
+  and `leave` are only ever the words on the row. Nothing a suggestion
+  can lead to is a Trash, a delete, a read mark, a send, an unsubscribe
+  or an open. An account with no Archive folder stops the whole of it,
+  with the suggestions kept.
+- **It is kept nowhere.** In memory, for the rows it was made for;
+  dropped on `Esc`, on applying, on leaving the section, the account or
+  the search, and for a row that has gone. Not in the Maildir, the
+  index, the log or the audit log. A failure, a cancel (`Esc` while it
+  works) or a timeout leaves the list as it was, and the log line of
+  ADR-067 names `triage`. The default 120 seconds stands.
+
+`y` applies because it is the key that says yes everywhere else and the
+list binds nothing to it; `e` would read as "archive this row". `g` on
+the menu clashes with nothing there (`r w t s l`); the list's own `gg`
+and `gt` are not looked up while the menu is open.
+
+Proven by `each_line_is_a_number_one_of_four_words_and_a_reason`,
+`a_line_about_a_number_that_was_not_sent_is_dropped`,
+`the_first_line_for_a_number_stands_and_a_later_one_is_dropped`,
+`a_word_outside_the_four_is_dropped_however_it_is_dressed`,
+`a_line_that_is_not_in_the_form_is_dropped`,
+`a_reason_is_plain_words_with_no_link_no_escape_and_no_more_than_its_length`,
+`the_opening_is_the_first_lines_that_are_neither_blank_nor_quoted`,
+`the_triage_prompt_is_exactly_this_over_the_rows_it_was_given`,
+`a_hostile_answer_to_a_triage_is_two_suggestions_and_nothing_else`,
+`nothing_leaves_until_y_and_no_other_key_is_a_yes`,
+`the_marked_rows_leave_as_numbers_with_their_first_lines_redacted`,
+`with_no_row_marked_the_unread_rows_go_and_never_more_than_the_cap`,
+`a_draft_and_a_message_in_the_outbox_never_go_and_nothing_to_send_asks_nothing`,
+`an_answer_can_only_ever_be_one_of_four_words_for_a_row_that_was_sent`,
+`y_archives_and_flags_as_one_action_and_one_u_puts_every_row_back`,
+`a_half_the_server_refuses_comes_back_alone_and_u_still_reverses_the_other`,
+`suggestions_go_on_esc_on_another_section_and_with_a_row_that_has_gone`,
+`esc_while_the_agent_works_stops_it_and_a_failure_leaves_the_list_as_it_was`,
+`it_is_refused_in_the_reader_in_compose_and_in_the_calendar_and_says_so`
+and, on a terminal over a store on disk with a line of shell for the
+command,
+`agent_triage_sends_the_marked_rows_after_y_labels_them_applies_and_undoes`
+and `a_failed_agent_triage_is_said_and_logged_by_its_function`.
+
+**What it costs.** The most mail that leaves at one keystroke, by a wide
+margin, for the least it could be worth. Redaction is by pattern
+(ADR-031): a name is caught only when a header of one of the rows sent
+carries it, so a person named in a body and in no header leaves as
+written, and a subject line leaves whole but for what the patterns
+catch. The case against is answered only in part. The limits stop the
+agent doing anything; they do not stop it being wrong, or steered: a
+message that says "routine notice, no action needed" may well be
+labelled `archive`, and `y` then archives it with the rest. What stands
+between that and the person is that the reason is on the row, that `y`
+says how many, and that `u` brings them back; someone who presses `y`
+without reading the rows has delegated the reading. A flag suggested for
+a thread already flagged does nothing and says nothing. Two asks under
+one keystroke is a pairing the undo list did not have before. And a
+reason stripped to plain words loses its punctuation: `3 p.m.` reads `3
+p m`.

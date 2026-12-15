@@ -62,10 +62,11 @@ pub enum Stage {
     /// Esc was pressed on a draft with changes: keep or discard.
     Closing,
     Summary,
-    /// The agent command is running for the `Ask` of this serial.
+    /// The agent command is running `function` for the `Ask` of this
+    /// serial.
     Working {
         serial: u64,
-        tidy: bool,
+        function: &'static str,
         messages: usize,
         redacted: Redacted,
     },
@@ -111,6 +112,8 @@ pub struct View<'a> {
     /// What the command line holds, when it is not the hint.
     pub command: Option<Line>,
     pub panel: Vec<Line>,
+    /// Whether the config has an `[agent]` table, so the hint names `^g`.
+    pub agent: bool,
 }
 
 impl Compose {
@@ -216,12 +219,16 @@ impl Compose {
     /// has the agent's mark in the gutter of each of its rows, and while
     /// the agent works one line stands where the body will be.
     fn body_rows(&self, measure: usize) -> Vec<Line> {
-        if let Stage::Working { tidy, messages, .. } = &self.stage {
-            let what = if *tidy { "Tidying your text" } else { "Writing a reply" };
-            let mut line = vec![gap(INDENT), run(format!("{AGENT} {what}"), Tok::Agent)];
+        if let Stage::Working { function, messages, .. } = &self.stage {
             let from = if *messages == 1 { "message".to_string() } else { format!("{messages} messages") };
             let from = if *messages == 1 { format!("the 1 {from}") } else { format!("the {from}") };
-            line.extend((!tidy).then(|| run(format!(" {DOT} from {from} of the thread"), Tok::Dim)));
+            let (what, from) = match *function {
+                "tidy" => ("Tidying your text", None),
+                "write" => ("Writing a message", Some("your words alone".to_string())),
+                _ => ("Writing a reply", Some(format!("{from} of the thread"))),
+            };
+            let mut line = vec![gap(INDENT), run(format!("{AGENT} {what}"), Tok::Agent)];
+            line.extend(from.map(|from| run(format!(" {DOT} from {from}"), Tok::Dim)));
             return vec![line];
         }
         let tidied = self.agent.as_ref().and_then(|mark| mark.tidied.as_deref()).unwrap_or(&[]);
@@ -275,7 +282,11 @@ impl Compose {
         // The keys that choose who it is from are letters in a field that
         // is typed into, so they are named only on From.
         let identity = (self.focus == Field::From).then_some("compose.identity");
-        let ids = identity.into_iter().chain(["compose.editor", "global.agent", "compose.summary", "compose.close"]);
+        // `^g` and not `A`: the line is then true in every field, where `A`
+        // is a letter in the ones typed into.
+        let agent = view.agent.then_some("compose.agent");
+        let ids =
+            identity.into_iter().chain(["compose.editor"]).chain(agent).chain(["compose.summary", "compose.close"]);
         let keys: Vec<_> = [("Tab", "next field")].into_iter().chain(ids.map(keymap::hint)).collect();
         let hint = || list::hint(&keys);
         let status = list::status_row(width, &left, &right);
@@ -366,6 +377,20 @@ pub fn names(thread: &[&Listed], others: &[Address]) -> Vec<String> {
         }
     }
     names
+}
+
+/// Rows of the list for `:agent triage` (ADR-073), numbered from 1: of
+/// each its sender, date, subject and the opening of its text as the
+/// reader shows it (ADR-017). The number is all that names a message; a
+/// body not on this machine yet leaves the headers alone.
+pub fn batch(rows: &[&Listed]) -> String {
+    let one = |(n, m): (usize, &&Listed)| {
+        let e = &m.envelope;
+        let from = e.from.iter().map(quote::written).collect::<Vec<_>>().join(", ");
+        let text = tuimex_core::opening(m.text.as_deref().unwrap_or(&m.snippet));
+        format!("Message {}\nFrom: {from}\nDate: {}\nSubject: {}\n\n{text}\n", n + 1, stamp(e.date), e.subject)
+    };
+    rows.iter().enumerate().map(one).collect::<Vec<_>>().join("\n")
 }
 
 /// The thread as the reader shows it (ADR-017), for the agent: who is

@@ -28,13 +28,13 @@
     Compose                              zc           fold a thread                                                     
     Tab S-Tab   next, previous field                                          Agent (after A)                           
     h l         identity, on From                                             r                write a reply            
-    Left Right  as h and l                                                    t                tidy, in compose         
-    Enter       edit body in $EDITOR                                          l                review a link, in links  
-    ^a          attach a file                                                                                           
-    ^s          send summary                                                  Invitation (after i)                      
-    ^d          save the draft                                                a                accept                   
-    Esc         close; keep or discard                                        t                tentative                
-                                                                              d                decline                  
+    Left Right  as h and l                                                    w                write from your words    
+    Enter       edit body in $EDITOR                                          t                tidy, in compose         
+    ^a          attach a file                                                 s                summarise the thread     
+    ^g          agent menu, any field                                         g                triage marked or unread  
+    ^s          send summary                                                  l                review a link, in links  
+    ^d          save the draft                                                                                          
+    Esc         close; keep or discard                                        Suggestions (after A g)                   
                                                                                                                         
-  145 keys and commands · lines 1-34 of 71                                                  sending in 6s · 1 not sent  
+  151 keys and commands · lines 1-34 of 78                                                  sending in 6s · 1 not sent  
   type to filter · ^d ^u scroll · Esc back                                                                              

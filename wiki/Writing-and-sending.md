@@ -38,6 +38,7 @@ it, with its files, its Bcc and its whole text.
 | `^a` | attach a file; `Tab` completes its path |
 | `^s` | the send summary |
 | `^d` | save the draft |
+| `^g` | the agent's menu, from any field, when an agent is set up |
 | `Esc` | close; asks whether to keep a draft that changed |
 
 **From** offers every address you can send as: each account's own, then
@@ -97,9 +98,17 @@ discard a draft that changed, and closes one that did not without asking.
 ## Help from the agent
 
 With an `[agent]` table in the config, `:agent reply` writes a reply from
-the conversation and `:agent tidy` cleans up what you wrote. Either marks
-the draft `◇ Written by an agent` through to the summary, and `u` brings
-your own text back. See [The agent](The-agent).
+the conversation, `:agent write <what to say>` writes the body from a few
+words of yours and nothing else, and `:agent tidy` cleans up what you
+wrote. Each marks the draft `◇ Written by an agent` through to the
+summary, and `u` brings your own text back. See [The agent](The-agent).
+
+`^g` opens the menu of those three from whichever field the cursor is in,
+and compose's hint line names it: `^g agent`. A new message opens with
+the cursor in To, where `A` and `:` are letters of an address, so there
+`^g` is the way to the agent; on From and on the text `A` and `:` work as
+they do everywhere. So `c`, an address, `^g`, `w`, a few words and
+`Enter` writes a message without leaving To.
 
 ## Not built
 

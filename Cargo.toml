@@ -41,7 +41,7 @@ insta = "1.49.0"
 keyring = "4.2.0"
 # No `builder`: messages are bytes mail-builder made (PLAN §4.4). No
 # `hostname`: the machine's name is not something a mail server is owed.
-lettre = { version = "0.11.24", default-features = false, features = ["smtp-transport", "rustls", "ring", "rustls-native-certs"] }
+lettre = { version = "0.11.26", default-features = false, features = ["smtp-transport", "rustls", "aws-lc-rs", "rustls-native-certs"] }
 # No `gethostname`, for the same reason as lettre's `hostname`.
 mail-builder = { version = "2.0.1", default-features = false }
 # `full_encoding` is every charset the Encoding Standard names (ADR-044).
@@ -54,8 +54,10 @@ ratatui-image = { version = "11.1.0", default-features = false, features = ["cro
 # Reads a CalDAV server's answers, in tuimex-content (ADR-062).
 roxmltree = "0.21.1"
 rusqlite = { version = "0.43.0", features = ["bundled"] }
-# ring, as lettre and ureq are built with, so one crypto provider is linked.
-rustls = { version = "0.23.46", default-features = false, features = ["ring", "std", "tls12", "logging"] }
+# aws-lc-rs, as lettre and ureq are built with, so one crypto provider is
+# linked: the one rustls builds by default, with post-quantum key exchange
+# (ADR-069).
+rustls = { version = "0.23.49", default-features = false, features = ["aws-lc-rs", "std", "tls12", "logging"] }
 # The system's trust roots, for a server whose certificate is not pinned
 # (ADR-029). The version lettre asks for, so one copy is linked.
 rustls-native-certs = "0.8.5"
@@ -68,7 +70,7 @@ toml = "1.2.2"
 tracing = "0.1.44"
 tracing-subscriber = "0.3.23"
 unicode-width = "0.2.3"
-ureq = { version = "3.5.2", default-features = false, features = ["rustls"] }
+ureq = { version = "3.6.0", default-features = false, features = ["rustls"] }
 zeroize = "1.9.2"
 
 [workspace.lints.clippy]

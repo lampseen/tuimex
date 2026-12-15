@@ -15,9 +15,12 @@ mod redact;
 pub mod reminder;
 mod remote;
 mod thread;
+mod triage;
 
 pub use action::{Action, Answer, Ask, Check, Event, EventAnswer, EventId, Hit, Start, Stored};
-pub use compose::{AgentAsk, Attached, CalendarPart, Draft, Identity, addresses, is_address, pieces, registrable};
+pub use compose::{
+    AgentAsk, Attached, CalendarPart, Draft, Identity, SUMMARY_LINES, addresses, is_address, pieces, registrable,
+};
 pub use link::{Assessment, Url, Warning, assess};
 pub use listed::{Listed, Sending};
 pub use message::{
@@ -32,3 +35,4 @@ pub use remote::{
     RemoteWrite, Selected, UidRange, Woken,
 };
 pub use thread::{thread, thread_at};
+pub use triage::{Label, Suggestion, TRIAGE_CHARS, TRIAGE_LINES, TRIAGE_MOST, TRIAGE_REASON, opening, suggestions};

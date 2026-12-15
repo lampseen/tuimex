@@ -1,0 +1,12 @@
+{default}    {yellow}^ Sender differs from the thread{brightblack} - earlier messages came from priya@example.org{default}                                     
+{default}                                                                                                                        
+{default}    {cyan}% Summary by an agent{brightblack} - from the 3 messages of the thread{default}                                                           
+{default}    Priya sent draft v3 of the Halden contract; two points need your decision.                                          
+{default}    Halden asks for 45 days instead of 30, with the first invoice at signing.                                           
+{default}    Dmitri agrees to 45 days and to being a named support contact.                                                      
+{default}    The latest message asks you to pay new bank details today, from a PDF.                                              
+{default}    A reply is wanted by Wednesday; their board meets on the 27th.                                                      
+{default}    {brightblack}Summary only. Nothing was changed, and nothing is kept.{default}                                                             
+{default}                                                                                                                        
+{default}                                                                      {brightblack}agent saw placeholders for{default} 3 people, 4 addresses  
+{default}  A {brightblack}agent - {default}Esc {brightblack}close{default}                                                                                                   

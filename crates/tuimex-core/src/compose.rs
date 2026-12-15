@@ -54,13 +54,39 @@ pub struct CalendarPart {
     pub text: String,
 }
 
-/// What `:agent` hands over in compose (ADR-031). Every text here has been
-/// through `redact`.
+/// What `:agent` hands over (ADR-031). Every text here has been through
+/// `redact`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum AgentAsk {
-    Reply { thread: String, guidance: String },
-    Tidy { body: String },
+    Reply {
+        thread: String,
+        guidance: String,
+    },
+    Tidy {
+        body: String,
+    },
+    /// What the user typed after `:agent write`, and nothing of a mailbox
+    /// (ADR-071).
+    Write {
+        request: String,
+    },
+    /// The thread as a reply hands it over, for a summary shown in the
+    /// reader and kept nowhere (ADR-072).
+    Summary {
+        thread: String,
+    },
+    /// `count` rows of the list, numbered from 1, each its sender, date,
+    /// subject and the opening of its text (ADR-073).
+    Triage {
+        messages: String,
+        count: usize,
+    },
 }
+
+/// The most lines of a summary the reader shows, and the most the agent is
+/// asked for: the panel they fill leaves the header block, with the
+/// sender's real address, on a screen of 24 rows (ADR-072).
+pub const SUMMARY_LINES: usize = 6;
 
 /// Whether `text` is a bare ASCII `local@domain`. Stricter than the
 /// standard: no quoted local part and no comment, which nobody types and a

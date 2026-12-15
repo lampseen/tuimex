@@ -20,6 +20,7 @@ pub use message::{
     unsubscribe,
 };
 pub use sanitise::{InlineImage, sanitise};
+pub use text::clean;
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum Error {

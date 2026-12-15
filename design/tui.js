@@ -135,6 +135,12 @@ const LAYOUT = {
   // from the subject and the date. A row with no words lets its subject run
   // on through their column.
   wordForms: { full: 22, mid: 15, tight: 9 },
+  // While an agent's suggestions are shown (ADR-073) a row that has one
+  // says it where its words go, `archive · newsletter`, in the `agent`
+  // colour. The subject lends it room down to `subject` cells, and the
+  // suggestion is cut to what that leaves; with too little for `least`
+  // cells of a reason the word stands alone.
+  suggest: { subject: 24, least: 8 },
   // Applied in order, each while the subject is narrower than its `under`:
   // the words give way first, so the subject is cut last.
   collapse: [
@@ -228,6 +234,8 @@ const KEYMAP = {
     'compose: `h` and `l`, or Left and Right, choose the identity while From is focused. The proposal did not say.',
     'the list has no key for sync; `:sync` does it. `r` stays reply.',
     'nothing leaves the machine on `A` alone: it opens a menu, and the pick sends (ADR-031).',
+    'list: while an agent\'s suggestions are shown, `y` applies the archives and flags among them as one action and Esc dismisses them (ADR-073). `y` is the key that says yes everywhere else; nothing else in the list uses it.',
+    'compose: `^g` opens the agent\'s menu from every field. `A` and `:` are letters in To, Cc, Bcc and Subject, so they reach it only from From and the text; compose\'s hint line names `^g`, which is true wherever the cursor is.',
     'the calendar is a place and not a section: `gc` or F2 opens it and `gm` or F1 returns, each side keeping where it was (ADR-054). The first row of every screen names both places by their function keys and marks the one in view.',
     'calendar: `d` deletes, as it trashes in mail, so no key removes in one place and does something else in the other. The views have no letters: Tab and S-Tab step through them and 1, 2 and 3 pick one, as the digits pick a section in mail.',
     'calendar: a key mail already uses does the same thing here or nothing. `/` finds and `n` `N` step through matches; `J` `K` step through events as they step through the list from the reader; `o` lists links, the meeting\'s first, and Enter opens one; `i` answers; `zo` `zc` unfold and fold; `gt` `gT` step through accounts; `c` makes a new one of what the place holds. `e` is archive and `m` is read, so neither is bound: `E` edits.',
@@ -302,8 +310,15 @@ const KEYMAP = {
     ] },
     { mode: 'agent', title: 'Agent (after A)', keys: [
       { id: 'agent.reply', keys: 'r', does: 'write a reply', hint: 'write a reply' },
+      { id: 'agent.write', keys: 'w', does: 'write from your words', hint: 'write from a few words' },
       { id: 'agent.tidy', keys: 't', does: 'tidy, in compose', hint: 'tidy what I wrote' },
+      { id: 'agent.summary', keys: 's', does: 'summarise the thread', hint: 'summarise the thread' },
+      { id: 'agent.triage', keys: 'g', does: 'triage marked or unread', hint: 'suggest for the marked rows, or the unread' },
       { id: 'agent.link', keys: 'l', does: 'review a link, in links', hint: 'review this link' },
+    ] },
+    { mode: 'triage', title: 'Suggestions (after A g)', keys: [
+      { id: 'triage.apply', keys: 'y', does: 'archive, flag as said', hint: 'apply' },
+      { id: 'triage.dismiss', keys: 'Esc', does: 'dismiss them', hint: 'dismiss' },
     ] },
     { mode: 'invite', title: 'Invitation (after i)', keys: [
       { id: 'invite.accept', keys: 'a', does: 'accept', hint: 'accept' },
@@ -364,6 +379,7 @@ const KEYMAP = {
       { id: 'compose.identity-arrows', keys: 'Left Right', does: 'as h and l' },
       { id: 'compose.editor', keys: 'Enter', does: 'edit body in $EDITOR', hint: 'edit' },
       { id: 'compose.attach', keys: '^a', does: 'attach a file', hint: 'attach' },
+      { id: 'compose.agent', keys: '^g', does: 'agent menu, any field', hint: 'agent' },
       { id: 'compose.summary', keys: '^s', does: 'send summary', hint: 'send' },
       { id: 'compose.save', keys: '^d', does: 'save the draft', hint: 'save draft' },
       { id: 'compose.close', keys: 'Esc', does: 'close; keep or discard', hint: 'close' },
@@ -403,10 +419,13 @@ const COMMANDS = [
   { name: 'move', args: '<folder>', does: 'move what is selected to a folder' },
   { name: 'section', args: '<name>', does: 'switch to a section by name' },
   { name: 'account', args: '[name]', does: 'show one account only; alone, every account' },
-  { name: 'agent', args: 'reply|tidy|link', does: 'reply, tidy or link: hand text to the agent',
+  { name: 'agent', args: 'reply|write|tidy|summary|triage|link', does: 'reply, write, tidy, summary, triage, link: hand text to the agent',
     choices: [
       { name: 'reply', args: '[guidance]', does: 'write the body from the thread' },
+      { name: 'write', args: '<what to say>', does: 'write the body from your words alone' },
       { name: 'tidy', args: '', does: 'clean up the body you wrote' },
+      { name: 'summary', args: '', does: 'a few lines on the thread, kept nowhere' },
+      { name: 'triage', args: '', does: 'suggest archive, answer, flag or leave for rows' },
       { name: 'link', args: '<n>', does: 'ask about a link; the agent opens nothing' },
     ] },
   { name: 'compose', args: '[address]', does: 'write a new message' },
@@ -574,6 +593,51 @@ const AGENT_WROTE = [
   'I will send the signed copy once the bank details are confirmed by phone.',
   { lines: ['Thanks,', 'Robin'] },
 ];
+// A new message, saved before `:agent write` (ADR-071): addressed by the
+// user, with no body yet. What the agent writes from the words alone.
+const OWN_NEW = {
+  id: 'draft-new', account: 'work', from: 'meWork', to: ['priya'], cc: ['dmitri'], date: '2026-11-23 14:21', origin: 'local',
+  subject: 'Thursday\'s review',
+};
+const WRITE_ASKED = 'ask Priya to move Thursday\'s review to Friday at ten';
+const AGENT_WRITTEN = [
+  'Hi Priya,',
+  'Could we move Thursday\'s review to Friday at ten? If that time does not suit you, tell me one that does.',
+  'Thanks',
+];
+// What `:agent summary` returns for the Halden thread (ADR-072), read from
+// its last message, the one whose sender differs: a few lines of plain
+// text, and in the second a summary that runs past the cap and is cut.
+// Six lines fill the panel and leave the header block, the sender's real
+// address and its notice on a screen of 24 rows.
+const SUMMARY_LINES = 6;
+const AGENT_SUMMARY = [
+  'Priya sent draft v3 of the Halden contract; two points need your decision.',
+  'Halden asks for 45 days instead of 30, with the first invoice at signing.',
+  'Dmitri agrees to 45 days and to being a named support contact.',
+  'The latest message asks you to pay new bank details today, from a PDF.',
+  'A reply is wanted by Wednesday; their board meets on the 27th.',
+];
+const AGENT_SUMMARY_LONG = [
+  ...AGENT_SUMMARY,
+  'The liability cap, the term and schedule B are unchanged.',
+  'Priya is free for a call tomorrow after two.',
+  'The signed PDF must come from an address on your domain.',
+];
+// What `:agent triage` returns for the unread rows of the Inbox (ADR-073),
+// by the message each row opens: one of four words and a few words of
+// reason. The bank's is the one that presses for a sign-in.
+const TRIAGE = {
+  invite: ['answer', 'wants a reply by Wednesday'],
+  'cabin-5': ['answer', 'asks if you can take a car'],
+  backup: ['archive', 'automated report'],
+  'halden-3': ['flag', 'new bank details, asks for haste'],
+  newsletter: ['archive', 'newsletter'],
+  bank: ['leave', 'presses for a sign-in'],
+  photos: ['archive', 'photos, nothing asked'],
+  vault: ['flag', 'keys change tonight'],
+  expense: ['answer', 'a receipt is missing'],
+};
 const AGENT_TIDIED = [
   'Hi Priya,',
   { changed: '45 days is fine, as long as the first invoice goes out at signing.' },
@@ -881,18 +945,36 @@ const SAY = {
   // or has said; what it was not shown is on the status line.
   agentWriting: (n) => `{agent|${G.agent} Writing a reply}${then(`from the ${n} messages of the thread`)}`,
   agentTidying: `{agent|${G.agent} Tidying your text}`,
+  agentComposing: `{agent|${G.agent} Writing a message}${then('from your words alone')}`,
   agentTidied: (when) => `{agent|${G.agent} Tidied by an agent}${then(when)}`,
   agentAsking: `{agent|${G.agent} Asking the agent}${then('it reads the address and the message, and opens nothing')}`,
   agentAdvice: (advice, why) => `{agent|${G.agent} Agent advises ${advice}}${then(why)}`,
   adviceOnly: `{dim|Advice only. The agent did not open the link.}`,
+  agentSummarising: (n) => `{agent|${G.agent} Writing a summary}${then(`from the ${n} messages of the thread`)}`,
+  agentSummary: (n) => `{agent|${G.agent} Summary by an agent}${then(`from the ${n} messages of the thread`)}`,
+  summaryOnly: (cut) => `{dim|${cut ? `Cut at ${SUMMARY_LINES} lines. ` : ''}Summary only. Nothing was changed, and nothing is kept.}`,
   replaced: (what) => `{dim|agent saw placeholders for} ${what}`,
   wrote: `{ok|${G.ok}} Reply written${then('u to undo')}`,
+  wroteMessage: `{ok|${G.ok}} Message written${then('u to undo')}`,
   tidied: (n) => `{ok|${G.ok}} Tidied ${n} paragraphs${then('u for your own text')}`,
   agentFailed: (fn, why) => `{err|E :agent ${fn}: ${why}}${then('nothing changed')}`,
   agentAbsent: `{err|E not a command: :agent}${then('no [agent] table in the config')}`,
-  agentTakes: `{err|E :agent: it takes reply, tidy or link}`,
-  agentKeyAbsent: `{err|E A: no agent is set up}${then('add an [agent] table to the config')}`,
+  agentTakes: `{err|E :agent: it takes reply, write, tidy, summary, triage or link}`,
+  agentWriteEmpty: `{err|E :agent write: say what to write}${then(':agent write <what to say>')}`,
+  agentKeyAbsent: (key = 'A') => `{err|E ${key}: no agent is set up}${then('add an [agent] table to the config')}`,
   agentUnsent: '{dim|nothing is sent until you pick}',
+  // `:agent triage` (ADR-073). The question says what leaves of each
+  // message and of how many; only y sends. `of` is how many rows there
+  // were when more than the cap were marked or unread.
+  triageAsk: (n) => ask(`Send the sender, subject, date and first lines of ${count(n, 'message')}?`),
+  triageUnsent: (n, of) => `{dim|${of ? `the first ${n} of ${of} rows ${G.dot} ` : ''}nothing goes to the agent until y}`,
+  triageAsking: (n) => `{agent|${G.agent} Asking about ${count(n, 'message')}}`,
+  triaged: (counts) => `{agent|${G.agent} Suggested by an agent}${then(counts)}`,
+  triageApplied: (what) => `{ok|${G.ok}} ${what}${then('u to undo')}`,
+  triageUndone: (...back) => `{ok|${G.ok}} Undone${then(back.join(` ${G.dot} `))}`,
+  triageNothing: `{err|E :agent triage: nothing to send}${then('it takes the marked rows, or the unread ones here')}`,
+  triageIdle: `{err|E y: nothing to archive or flag}${then('Esc dismisses the suggestions')}`,
+  messageOpen: (command) => `{err|E :${command}: a message is open}${then('Esc closes it')}`,
 
   // Before the first frame, and while a body or an answer is on its way.
   starting: 'Opening mail',
@@ -1338,6 +1420,18 @@ function wordRuns(item, width, stale, tone, accounts = ACCOUNT_NAMES) {
   return [gap(width - cells(out)), ...out];
 }
 
+// An agent's suggestion for a row, `[word, reason]`, in at most `room`
+// cells and never more than `most`: the word, a dot and the reason, cut to
+// the room; the word alone when there is no reason or too little room for
+// LAYOUT.suggest.least cells of one. Both in the `agent` colour, whatever
+// colour the row's own words have.
+function suggestion([word, reason], most, room, tone) {
+  const width = Math.min(most, Math.max(room, word.length));
+  const whole = [run(word, tone('agent')), run(` ${G.dot} ${reason}`, tone('agent'))];
+  if (!reason || width < word.length + 3 + LAYOUT.suggest.least) return fit([whole[0]], Math.min(width, word.length));
+  return fit(whole, Math.min(width, cells(whole)));
+}
+
 // A row needs you when it is bright. Unread is bold, flagged is plain, and
 // everything read is dim. The cursor is the accent where the focus is and
 // dim where it is not.
@@ -1358,8 +1452,12 @@ function listRow(item, width, o = {}) {
   if (item.excerpt) subject.push(gap(2), ...highlight(item.excerpt, needle, tone('dim')));
   if (item.reason) subject.push(gap(2), run(item.reason, tone('err')));
   const words = c.words ? wordRuns(item, c.words, o.stale, tone, o.accounts) : [];
-  if (words.some((r) => r.t.trim())) row.push(...fit(subject, c.subject), gap(R.wordsGap), ...words);
-  else row.push(...fit(subject, c.subject + (c.words ? R.wordsGap + c.words : 0)));
+  const through = c.subject + (c.words ? R.wordsGap + c.words : 0);
+  if (o.suggested) {
+    const said = suggestion(o.suggested, through - R.wordsGap, Math.max(c.words, through - R.wordsGap - LAYOUT.suggest.subject), tone);
+    row.push(...fit(subject, through - R.wordsGap - cells(said)), gap(R.wordsGap), ...said);
+  } else if (words.some((r) => r.t.trim())) row.push(...fit(subject, c.subject), gap(R.wordsGap), ...words);
+  else row.push(...fit(subject, through));
   if (c.date) row.push(gap(R.dateGap), run(shortDate(item.date, item.group).padStart(c.date), tone('dim')));
   row.push(gap(1), item.flagged ? run(G.flag, tone('warn')) : gap(1), gap(LAYOUT.margin));
   return o.selected ? fill(row, 'sel') : row;
@@ -1602,17 +1700,22 @@ function previewPane(item, width, height, o = {}) {
   return { rows, lines: `{dim|lines ${top + 1}-${Math.min(body.length, top + room)} of ${body.length}}` };
 }
 
+// `c write` and `A agent` come after what acts on the row and before the
+// way back and help. `A agent` is named only where an `[agent]` table sets
+// one up (`o.agent`, true unless false); without one the key only says so.
 function listHint(item, o) {
+  const writing = ['list.compose', ...(o.agent === false ? [] : ['global.agent'])];
   if (o.waiting) return hint('global.back');
+  if (o.suggested) return hint('triage.apply', 'triage.dismiss', 'list.open', 'global.help');
   if (o.marks && o.marks.length) return hint('list.archive', 'list.trash', 'list.move-to', ['Esc', 'clear marks'], 'global.help');
   if (!item) return o.search != null ? hint('global.back') : hint('list.compose', 'global.help');
   if (item.state === 'failed') return hint(['Enter', 'edit and resend'], 'list.trash', 'global.help');
   if (item.state === 'held') return hint(['u', 'back to Drafts'], 'global.help');
-  if (o.search != null) return hint('list.open', 'list.archive', 'list.reply', 'global.back', 'global.help');
+  if (o.search != null) return hint('list.open', 'list.archive', 'list.reply', ...writing, 'global.back', 'global.help');
   if (item.msg.origin) return hint(['Enter', 'edit'], 'list.trash', 'global.help');
-  if (item.fold === 'folded') return hint('list.open', 'list.unfold', 'list.archive', 'list.reply', 'global.help');
-  if (item.fold === 'open' || item.reply) return hint('list.open', 'list.fold', 'list.archive', 'list.reply', 'global.help');
-  return hint('list.open', 'list.archive', 'list.trash', 'list.reply', 'global.help');
+  if (item.fold === 'folded') return hint('list.open', 'list.unfold', 'list.archive', 'list.reply', ...writing, 'global.help');
+  if (item.fold === 'open' || item.reply) return hint('list.open', 'list.fold', 'list.archive', 'list.reply', ...writing, 'global.help');
+  return hint('list.open', 'list.archive', 'list.trash', 'list.reply', ...writing, 'global.help');
 }
 
 // The preview's width beside the list.
@@ -1627,7 +1730,8 @@ function previewPlace(width, height, preview) {
 
 // o: { width, height, section, rows, selected, marks, needle, matches,
 //      preview, focus, top, arriving, stale, narrowed, accounts, search,
-//      waiting, counts, empty, groups, panel, left, right, command }
+//      waiting, counts, empty, groups, panel, left, right, command, agent,
+//      suggested }
 function listScreen(o) {
   const { width } = o;
   const height = o.height - 1;
@@ -1645,6 +1749,7 @@ function listScreen(o) {
     stale: o.stale === item.msg.account,
     narrowed: o.narrowed,
     accounts: o.accounts,
+    suggested: o.suggested && o.suggested[item.msg.id],
   });
   let list = o.groups === false ? o.rows.map(draw) : grouped(o.rows, draw);
   if (o.empty) list = [[], ...o.empty.map((line, i) => [gap(LAYOUT.indent), run(line, i ? 'dim' : 'fg')])];
@@ -1693,6 +1798,7 @@ function strip(o) {
     marked: (o.marks || []).includes(item.msg.id),
     narrowed: o.narrowed,
     accounts: o.accounts,
+    suggested: o.suggested && o.suggested[item.msg.id],
   }));
   const tail = settle(o.panel || [], width);
   return [...body.slice(0, body.length - Math.max(0, tail.length - 1)), ...tail, [], statusRow(width, only(o) + (o.left || ''), o.right), o.command || listHint(o.rows[o.selected], o)];
@@ -1700,17 +1806,19 @@ function strip(o) {
 
 // ------------------------------------------------------------------- reader
 
-function readerHint(msg) {
+// At most three of what this message has, so the line fits 80 cells; two
+// when `A agent` takes its place.
+function readerHint(msg, agent = true) {
   const extra = [];
   if (msg.invite) extra.push('reader.invite');
   if (msg.thread) extra.push('reader.thread');
   if (msg.attachments) extra.push('reader.attachments');
   if (msg.links) extra.push('reader.links');
   if (msg.remote) extra.push('reader.browser');
-  return hint('list.reply', 'list.archive', ...extra.slice(0, 3), 'global.back');
+  return hint('list.reply', 'list.archive', ...extra.slice(0, agent ? 2 : 3), ...(agent ? ['global.agent'] : []), 'global.back');
 }
 
-// o: { width, height, msg, where, between, top, panel, left, right, command }
+// o: { width, height, msg, where, between, top, panel, left, right, command, agent }
 function readerScreen(o) {
   const { width, msg } = o;
   const height = o.height - 1;
@@ -1724,7 +1832,7 @@ function readerScreen(o) {
   const last = Math.min(body.length, top + room);
   const scroll = body.length <= room ? '' : `{dim|lines ${top + 1}-${last} of ${body.length}}`;
   return frame(width, o.height, head, body.slice(top, last), o.panel,
-    statusRow(width, o.left != null ? o.left : scroll, o.right), o.command || readerHint(msg), ['mail']);
+    statusRow(width, o.left != null ? o.left : scroll, o.right), o.command || readerHint(msg, o.agent !== false), ['mail']);
 }
 
 // What a yes to the B question would load: a message's remote images and
@@ -1755,7 +1863,8 @@ function linkEntries(links) {
     return row;
   });
 }
-const linksHint = () => hint('links.number', 'links.choose', 'global.agent', 'links.close');
+// `A agent` only where an `[agent]` table sets one up, as on every hint line.
+const linksHint = (agent = true) => hint('links.number', 'links.choose', ...(agent ? ['global.agent'] : []), 'links.close');
 
 function fileEntries(msg) {
   const nameWidth = Math.max(...msg.attachments.map((a) => a.name.length)) + 3;
@@ -1799,7 +1908,7 @@ function draftBody(body, measure) {
   return rows;
 }
 
-// o: { draft, focused, notice, body, left, right, command }; with none of
+// o: { draft, focused, notice, body, left, right, command, agent }; with none of
 // them, the agent's saved draft with From focused.
 function composeScreen(width, height, o = {}) {
   const draft = o.draft || DRAFTS[0];
@@ -1816,14 +1925,14 @@ function composeScreen(width, height, o = {}) {
   ].map((row) => fit(row, width));
   const body = draftBody(o.body || draft.body, Math.min(LAYOUT.measure, width - LAYOUT.indent - LAYOUT.margin));
   return frame(width, height, head, body, null, statusRow(width, o.left != null ? o.left : '{dim|draft saved 13:58}', o.right),
-    o.command || hint(['Tab', 'next field'], ...(focused === 'From' ? ['compose.identity'] : []), 'compose.editor', 'global.agent', 'compose.summary', 'compose.close'), ['mail', false]);
+    o.command || hint(['Tab', 'next field'], ...(focused === 'From' ? ['compose.identity'] : []), 'compose.editor', ...(o.agent === false ? [] : ['compose.agent']), 'compose.summary', 'compose.close'), ['mail', false]);
 }
 
 // The end of compose, enough for one step of a flow: the subject field, the
 // body, the status line and the command line.
 function composeStrip(o) {
   const width = LAYOUT.default.width;
-  const subject = [gap(LAYOUT.indent), ...field('Subject', [run(OWN_REPLY.subject, 'fg', { b: true })])];
+  const subject = [gap(LAYOUT.indent), ...field('Subject', [run((o.draft || OWN_REPLY).subject, 'fg', { b: true })])];
   const notice = o.notice ? [...indent([m(o.notice)]), []] : [];
   return [subject, [], ...notice, ...draftBody(o.body, LAYOUT.measure), ...settle(o.panel || [], width), [], statusRow(width, o.left || '', o.right || ''), o.command];
 }
@@ -2381,7 +2490,7 @@ function helpScreen(width, height, needle, top = 0, place = 'mail') {
     ] : [
       ['global', 'command', 'confirm', 'compose', 'help'],
       ['list'],
-      ['reader', 'preview', 'links', 'attachments', 'agent', 'invite'],
+      ['reader', 'preview', 'links', 'attachments', 'agent', 'triage', 'invite'],
     ]).map(column);
     const widths = columnsOf.map((col) => Math.max(...col.map(cells)) + 2);
     const depth = Math.max(...columnsOf.map((col) => col.length));
@@ -2660,6 +2769,80 @@ function build(mode = {}) {
     { key: 'text arrives', caption: 'Returned', note: 'The body is the agent\'s and says so. Recipients and files are still only yours.',
       rows: composeStrip({ notice: SAY.agentDraft('23 Nov 14:21'), body: AGENT_WROTE, right: threadOut, command: said(SAY.wrote) }) },
   ]);
+  // `:agent write` (ADR-071): only the words typed leave, with the draft's
+  // own names in placeholders; nothing of any mailbox goes with them.
+  const wordsOut = SAY.replaced('1 person');
+  screen('compose-agent-write-working', 'Compose, the agent writing from words', 'between :agent write and the text arriving: what left was the words alone, and the status line says what in them was replaced', composeScreen(W, H, {
+    draft: OWN_NEW, body: working(SAY.agentComposing), left: '', right: wordsOut, command: waiting,
+  }));
+  screen('compose-agent-write', 'Compose, after :agent write', 'the body written from the words, marked as an agent\'s; recipients and subject are the user\'s; u takes it back', composeScreen(W, H, {
+    draft: OWN_NEW, notice: SAY.agentDraft('23 Nov 14:21'), body: AGENT_WRITTEN, left: '', right: wordsOut, command: said(SAY.wroteMessage),
+  }));
+  flow('agent-write', ':agent write', [
+    { key: `A w ${WRITE_ASKED}`, caption: 'Asked', note: 'A then w puts :agent write on the command line, and the words follow it. Typed whole, it does the same. Nothing has left yet.',
+      rows: composeStrip({ draft: OWN_NEW, body: [''], command: typed(`:agent write ${WRITE_ASKED}`) }) },
+    { key: ':agent write', caption: 'No words', note: 'With nothing to write from it says what it takes, and nothing leaves.',
+      rows: composeStrip({ draft: OWN_NEW, body: [''], command: said(SAY.agentWriteEmpty) }) },
+  ]);
+  // `:agent summary` (ADR-072): the thread leaves as it does for a reply,
+  // and what comes back is shown under the message, never in its place:
+  // the header block with the sender's real address and the reader's
+  // notices stay above it. It is marked as an agent's, kept nowhere, and
+  // Esc or leaving the message ends it.
+  const forged = byId('halden-3');
+  const summaryOut = threadOut;
+  const summarising = [[], ...indent([m(SAY.agentSummarising(3))])];
+  const summarised = (lines) => [[], ...indent([
+    m(SAY.agentSummary(3)), ...lines.slice(0, SUMMARY_LINES).map((line) => [run(line)]), m(SAY.summaryOnly(lines.length > SUMMARY_LINES)),
+  ])];
+  const shownSummary = hint('global.agent', 'links.close');
+  const summaryOf = (size, panel, command) => readerScreen({ ...size, msg: forged, where: '3 of 3 in the thread', panel, right: summaryOut, command });
+  screen('reader-agent-summary-working', 'Reader, the agent summarising', 'after A s or :agent summary: the thread has left as for a reply, the status line says what was replaced, and Esc cancels', summaryOf(LAYOUT.default, summarising, waiting));
+  screen('reader-agent-summary', 'Reader, the agent\'s summary', 'a few lines under the message, marked as an agent\'s; the sender\'s real address and the notices stay in sight above it, and nothing in it can be opened', summaryOf(LAYOUT.default, summarised(AGENT_SUMMARY), shownSummary));
+  alsoSmall('reader-agent-summary', 'Reader, the agent\'s summary', summaryOf(small, summarised(AGENT_SUMMARY), shownSummary));
+  screen('reader-agent-summary-cut', 'Reader, a summary cut at the cap', `a summary longer than ${SUMMARY_LINES} lines shows its first ${SUMMARY_LINES} and says it was cut`, summaryOf(LAYOUT.default, summarised(AGENT_SUMMARY_LONG), shownSummary));
+  flow('agent-summary', ':agent summary', [
+    { key: 'A s', caption: 'Asked', note: 'On a row or in the reader; on a row the message opens first. The thread has left, redacted, as for a reply. Esc cancels.',
+      rows: readerStrip(forged, { panel: summarising, right: summaryOut, command: waiting }) },
+    { key: 'text arrives', caption: 'Summary', note: 'Under the message, marked as the agent\'s. Its links are text and its words are acted on by nothing.',
+      rows: readerStrip(forged, { panel: summarised(AGENT_SUMMARY), right: summaryOut, command: shownSummary }) },
+    { key: 'Esc', caption: 'Closed', note: 'The summary is gone and was kept nowhere. Esc again leaves the message; asking again asks again.',
+      rows: readerStrip(forged, { command: readerHint(forged) }) },
+    { key: ':agent summary', caption: 'The command fails', note: 'E, the command, the reason. The reader is as it was.',
+      rows: readerStrip(forged, { command: said(SAY.agentFailed('summary', 'the agent command exited with 1')) }) },
+    { key: ':agent summary', caption: 'In compose', note: 'A summary is of a message being read, not of a draft: compose says so and nothing leaves.',
+      rows: composeStrip({ body: yours, command: said(SAY.draftOpen('agent summary')) }) },
+  ]);
+  // `:agent triage` (ADR-073): the unread rows of the section, or the marked
+  // ones, leave only after a question that says what of each; what comes
+  // back is one of four words and a reason beside each row, in the agent's
+  // colour. y applies the archives and flags as one action, u reverses it,
+  // and an answer or a leave is only ever the words on the row.
+  const unread = INBOX.filter((item) => item.unread).length;
+  const triageOut = SAY.replaced('10 people, 9 addresses, 1 link');
+  const tally = `3 archive ${G.dot} 2 flag ${G.dot} 3 answer`;
+  const triaged = (size, more) => listScreen({ ...size, section: 'Inbox', rows: INBOX, selected: 0, suggested: TRIAGE, left: SAY.triaged(tally), right: triageOut, ...more });
+  screen('list-triage', 'List, an agent\'s suggestions', 'after A g and y: one of four words and a reason beside each row that was sent, in the agent\'s colour where the row\'s own words go; the status line says whose they are and what was replaced, and the hint the key that applies them and the key that dismisses them', triaged(LAYOUT.default));
+  alsoSmall('list-triage', 'List, an agent\'s suggestions', triaged(small));
+  const applied = items(patched(without(MAIL, ['backup', 'newsletter', 'photos']), 'vault', { flagged: true }));
+  flow('agent-triage', ':agent triage', [
+    { key: 'A g', caption: 'Asked', note: 'With no row marked, the unread rows of the section. The question says what of each would leave, and of how many. Only y sends; n, Esc and every other key send nothing.',
+      rows: strip({ rows: INBOX, selected: 0, left: SAY.triageUnsent(unread), command: said(SAY.triageAsk(unread)) }) },
+    { key: 'y', caption: 'Sent', note: 'One request for them all, redacted as a reply is. The list can still be used, and Esc cancels.',
+      rows: strip({ rows: INBOX, selected: 0, left: SAY.triageAsking(unread), right: triageOut, command: waiting }) },
+    { key: 'text arrives', caption: 'Suggested', note: 'Archive, answer, flag or leave, and a few words of why. Nothing has been done: the words are beside the rows and nowhere else.',
+      rows: strip({ rows: INBOX, selected: 0, suggested: TRIAGE, left: SAY.triaged(tally), right: triageOut }) },
+    { key: 'y', caption: 'Applied', note: 'The archives and the flags, as one action; a row that already had its flag is not flagged again. The rows to answer and to leave are as they were, and the suggestions are gone.',
+      rows: strip({ rows: applied, selected: 0, left: at(applied, 0), command: said(SAY.triageApplied('Archived 3, flagged 1')) }) },
+    { key: 'u', caption: 'Undone', note: 'One u for both: every row is back, and the flag is off.',
+      rows: strip({ rows: INBOX, selected: 0, left: at(INBOX, 0), command: said(SAY.triageUndone('3 messages back in Inbox', '1 message unflagged')) }) },
+    { key: ':agent triage', caption: 'Nothing to send', note: 'In Drafts, where no row is unread and a draft is never sent to the agent: it asks nothing, and nothing leaves.',
+      rows: strip({ rows: drafts, selected: 0, left: at(drafts, 0), command: said(SAY.triageNothing) }) },
+    { key: 'A g y', caption: 'The command fails', note: 'E, the command, the reason. The list is as it was.',
+      rows: strip({ rows: INBOX, selected: 0, left: at(INBOX, 0), command: said(SAY.agentFailed('triage', 'the agent command exited with 1')) }) },
+    { key: ':agent triage', caption: 'In the reader', note: 'Suggestions are for rows of the list: with a message open it says so, as it does in compose, and nothing leaves.',
+      rows: readerStrip(byId('halden-1'), { command: said(SAY.messageOpen('agent triage')) }) },
+  ]);
   flow('agent-failed', ':agent failing, or not set up', [
     { key: ':agent tidy', caption: 'The command fails', note: 'E, the command, the reason. Your text is as you left it.',
       rows: composeStrip({ body: yours, right: SAY.replaced('3 people'), command: said(SAY.agentFailed('tidy', 'the agent command exited with 1')) }) },
@@ -2680,16 +2863,20 @@ function build(mode = {}) {
   const agentMenu = (...ids) => panel('Agent', ids.map((id) => [run(BINDING[id].keys.padEnd(4)), run(BINDING[id].hint, 'dim')]));
   const picking = hint(['Esc', 'cancel']);
   flow('agent-menu', 'A, the agent\'s menu', [
-    { key: 'A', caption: 'On a row', note: 'r opens compose on a reply to the selected message and asks the agent for it, as :agent reply typed here does. Nothing has left yet.',
-      rows: strip({ rows: first5(), selected: 1, left: SAY.agentUnsent, command: picking, panel: agentMenu('agent.reply') }) },
-    { key: 'A', caption: 'In the reader', note: 'The same one choice, for the message being read.',
-      rows: readerStrip(byId('halden-1'), { left: SAY.agentUnsent, command: picking, panel: agentMenu('agent.reply') }) },
-    { key: 'A', caption: 'In compose', note: 'Write the reply from the thread, or tidy what is already written.',
-      rows: composeStrip({ body: yours, left: SAY.agentUnsent, command: picking, panel: agentMenu('agent.reply', 'agent.tidy') }) },
+    { key: 'A', caption: 'On a row', note: 'r opens compose on a reply to the selected message and asks the agent for it, as :agent reply typed here does; s opens the message and asks for a summary of its thread; g asks before it sends the marked rows, or the unread ones, for a suggestion each. Nothing has left yet.',
+      rows: strip({ rows: first5(), selected: 1, left: SAY.agentUnsent, command: picking, panel: agentMenu('agent.reply', 'agent.summary', 'agent.triage') }) },
+    { key: 'A', caption: 'In the reader', note: 'The same two choices, for the message being read.',
+      rows: readerStrip(byId('halden-1'), { left: SAY.agentUnsent, command: picking, panel: agentMenu('agent.reply', 'agent.summary') }) },
+    { key: 'A', caption: 'In compose', note: 'Write the reply from the thread, write the body from a few words of yours, or tidy what is already written.',
+      rows: composeStrip({ body: yours, left: SAY.agentUnsent, command: picking, panel: agentMenu('agent.reply', 'agent.write', 'agent.tidy') }) },
     { key: 'A', caption: 'In the links list', note: 'About the selected link. The agent reads its address and the message, and opens nothing.',
       rows: linkStrip([...bankLinks, ...agentMenu('agent.link')], '', picking, SAY.agentUnsent) },
     { key: 'A', caption: 'No agent set up', note: 'With no [agent] table the key says what is missing, and nothing leaves.',
-      rows: strip({ rows: first5(), selected: 3, left: at(INBOX, 3), command: said(SAY.agentKeyAbsent) }) },
+      rows: strip({ rows: first5(), selected: 3, left: at(INBOX, 3), command: said(SAY.agentKeyAbsent()) }) },
+    { key: '^g', caption: 'In compose, from any field', note: 'The same menu as A opens there, from To, Cc, Bcc and Subject too, where A and : are letters. w then asks for the words on the command line.',
+      rows: composeStrip({ draft: OWN_NEW, body: [''], left: SAY.agentUnsent, command: picking, panel: agentMenu('agent.reply', 'agent.write', 'agent.tidy') }) },
+    { key: '^g', caption: 'In compose, no agent set up', note: 'The chord says what is missing, as A does, and compose\'s hint line does not name it.',
+      rows: composeStrip({ draft: OWN_NEW, body: [''], command: said(SAY.agentKeyAbsent('^g')) }) },
   ]);
 
   flow('agent-completion', ':agent, completing', [

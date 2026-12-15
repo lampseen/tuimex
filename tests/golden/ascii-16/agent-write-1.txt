@@ -1,0 +1,5 @@
+    Subject  Thursday's review                                                                                          
+                                                                                                                        
+                                                                                                                        
+                                                                                                                        
+  E :agent write: say what to write - :agent write <what to say>                                                        

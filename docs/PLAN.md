@@ -46,7 +46,7 @@ Each row is settled. The ones with a record are answered by its number.
 | SMTP | `lettre`, blocking, sending the bytes `mail-builder` made less the `Bcc` header | ADR-035 |
 | Message parsing and building | `mail-parser`, `mail-builder` | ADR-007 |
 | HTML | `ammonia` to sanitise, `html2text` to read as text | ADR-009 |
-| TLS | `rustls` in every client; certificates always verified | ADR-012 |
+| TLS | `rustls` in every client, with `aws-lc-rs` the one crypto provider; certificates always verified | ADR-012, ADR-069 |
 | Storage | Maildir++ for mail, SQLite (`rusqlite`, bundled, FTS5) for the index | ADR-013 |
 | Secrets | `keyring`, or `password_cmd`; never the config | ADR-010 |
 | Gmail | XOAUTH2 with a user-supplied client; token requests through `ureq` | ADR-019 |
@@ -64,7 +64,8 @@ is the dependency ceiling; adding a crate takes a record first (ADR-005):
 `serde`, `serde_json`, `toml`, `clap`, `directories`, `thiserror`, `anyhow`,
 `tracing` + `tracing-subscriber` (file log only, never stdout),
 `unicode-width`, `strsim` (did-you-mean), `open`, `chrono` (clock only),
-`imap`, `lettre`, `rustls` and `rustls-native-certs` (ADR-029), `mail-parser`
+`imap`, `lettre`, `rustls` (with `aws-lc-rs`, which brings the C library
+`aws-lc`: ADR-069) and `rustls-native-certs` (ADR-029), `mail-parser`
 (with `full_encoding`, which brings `encoding_rs`: ADR-044),
 `mail-builder`, `ammonia`, `html2text`, `rusqlite`, `keyring`, `zeroize`,
 `ureq` (token requests, and calendars: ADR-056, ADR-062), `roxmltree`
@@ -338,6 +339,10 @@ plus folders named in `sync.folders`. Bodies for messages newer than
 larger than `sync.max_body` arrives when opened, not before. Until then it
 is its header block on disk (ADR-028).
 
+An account's folders are filled the Inbox first, then Sent, Drafts, Trash
+and Junk, then the folders `sync.folders` names, and the Archive last; a
+rank keeps the server's listing order (ADR-068).
+
 The first sync of a large mailbox is resumable: progress is what is in the
 Maildir, so a killed process loses at most one batch. While a folder is
 filled for the first time each batch is followed by `FirstSync { done,
@@ -560,8 +565,8 @@ copy · `e d s m M r R f` as in the list · `q Esc` back, cursor kept.
 **Compose:** `Tab S-Tab` between fields · `h l` or `Left Right` the
 identity, on From · `Enter` on the body opens
 `$EDITOR` (TUI suspended, restored after) · `^a` attach (path with
-completion) · `^s` send summary · `^d` save draft · `Esc` asks: keep the
-draft or discard.
+completion) · `^s` send summary · `^d` save draft · `^g` the agent's
+menu, from any field · `Esc` asks: keep the draft or discard.
 
 **Calendar**, after `gc` or `F2` (ADR-054), as the design delivered it: `h l`
 previous, next day · `j k` a week in the month's grid, else an event ·
@@ -603,7 +608,7 @@ remappable under `[keys]`.
 | `:notify on\|off` | Reminders (ADR-058). |
 | `:mouse [on\|off]` | Whether the pointer is read; alone, the other of the two. `ui.mouse` is the same setting at start (ADR-065). |
 | `:unsubscribe` | Composes the `mailto` for review, or opens the `https` link after assessment. Never automatic. |
-| `:agent reply [guidance]` `:agent tidy` `:agent link <n>` | Hands redacted text to the configured agent command and takes text back (ADR-031). Only when typed, or picked from the menu `A` opens; `reply` with no draft open starts the reply first. |
+| `:agent reply [guidance]` `:agent write <what to say>` `:agent tidy` `:agent summary` `:agent triage` `:agent link <n>` | Hands redacted text to the configured agent command and takes text back (ADR-031). Only when typed, or picked from the menu `A` opens; `reply` with no draft open starts the reply first, and `write` a new message. `write` hands over the words typed and nothing of any mailbox (ADR-071). `summary` hands over what `reply` does and shows a few lines under the message in the reader, kept nowhere; on a row it opens the message first, and in compose and the calendar it is refused (ADR-072). `triage` is the list's: after a `y` it hands over the sender, date, subject and first five lines of the marked rows, or of the unread ones, 50 at most, and shows `archive`, `answer`, `flag` or `leave` and a few words beside each; `y` then archives and flags as said, as one action `u` reverses, and nothing else is ever done with what the agent said (ADR-073). |
 | `:sync [all]` | A pass over every account now. |
 | `:section <name>` `:account [name]` | Switch section; show one account only, or with no name every account. `gt` and `gT` step through them. |
 | `:preview auto\|right\|below\|off` | Where the preview sits; `ui.preview` is the same setting at start, `p` hides and shows it and `P` moves it. |
@@ -687,7 +692,7 @@ from the first byte, then STARTTLS.
 
 `tuimex doctor` checks each account end to end (connect, sign in, list, a
 no-op SMTP session), the keyring, `gpg`, `$EDITOR`, the terminal's image
-protocol, the `[agent]` command (found, never run) and file modes under
+protocol, the `[agent]` command (found, and run only with `--agent`, ADR-067) and file modes under
 every directory tuimex owns, and prints what it found. It exits non-zero
 when something that stops tuimex working is wrong; what is only worth
 knowing is a note.
@@ -842,10 +847,12 @@ checklist for that.
 | Mail can be read | M3, M6, M8 |
 | Mail can be archived or deleted | M4, M7 |
 | A reply can be drafted without an agent | M8 |
-| In compose, an agent drafts a reply from the thread or tidies what was written, when asked | M8 (ADR-031) |
+| In compose, an agent drafts a reply from the thread, writes a body from a few words, or tidies what was written, when asked | M8 (ADR-031, ADR-071) |
 | Mail can be sent from several accounts | M4, M8 |
 | Links are assessed before they open | M1, M8 (ADR-018) |
 | A suspicious link can be given to an agent to review, when asked; the agent never opens it | M8 (ADR-031) |
+| In the reader, an agent summarises a conversation beside the message, when asked; nothing of it is kept | M8 (ADR-072) |
+| In the list, an agent suggests archive, answer, flag or leave for rows, when asked and after a yes; only the person's key applies any of it | M8 (ADR-073) |
 | An attachment opens in the system's program for its type | M8 |
 
 OpenPGP (M10) and the polish and release workflow (M11) come after it.

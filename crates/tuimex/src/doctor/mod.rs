@@ -1,21 +1,25 @@
 //! `tuimex doctor` (PLAN §6.7): each account end to end, then what tuimex
 //! leans on outside itself, then the modes of its own files. It prints
-//! what it found and changes nothing; a line marked WRONG is one that
-//! stops something working, and makes the exit status non-zero.
+//! what it found and changes nothing, but that `--agent` has the agent
+//! command run once (ADR-067); a line marked WRONG is one that stops
+//! something working, and makes the exit status non-zero.
 
 use std::ffi::OsStr;
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
+use std::time::Instant;
 
 use anyhow::Result;
 use ratatui_image::picker::{Picker, ProtocolType};
 use tuimex_core::Role;
+use tuimex_engine::agent::{self, Cancel};
 use tuimex_engine::calendar;
 use tuimex_engine::oauth::{Endpoints, Tokens};
 use tuimex_engine::{Keyring, pin};
 use tuimex_store::calendar::{Calendars, Fetched};
+use tuimex_store::files;
 
 use crate::config::{self, Config};
 use crate::net::{self, Auth, Net};
@@ -36,6 +40,9 @@ pub struct Doctor<'a> {
     pub pictures: String,
     /// Whether what is printed is fit to post in public (`--redact`).
     pub redact: bool,
+    /// Whether the `[agent]` command is run once, and not only found
+    /// (`--agent`, ADR-067).
+    pub agent: bool,
 }
 
 /// Where `program` is, as a shell would find it: a path as it stands, a
@@ -430,25 +437,62 @@ impl Doctor<'_> {
         let Some(table) = agent else {
             return report.note("no [agent] table in the config, so there is no `:agent`");
         };
-        // Found, never run: running it would send text to its provider.
-        match (crate::desk::command(table), &table.preset) {
-            (Err(error), _) => report.wrong(&error.to_string()),
+        // Found, and run only when asked: running it sends text to its
+        // provider.
+        let ran = if self.agent { "" } else { "; it was not run" };
+        let at = match (crate::desk::command(table), &table.preset) {
+            (Err(error), _) => return report.wrong(&error.to_string()),
             (Ok(command), Some(name)) => match found(&command[0]) {
                 Some(at) => {
-                    report.ok(&format!("`:agent` uses the built-in {name}, found at {}; it was not run", at.display()))
+                    report.ok(&format!("`:agent` uses the built-in {name}, found at {}{ran}", at.display()));
+                    at
                 }
-                None => report.wrong(&format!("[agent] use = \"{name}\", and no `{}` is on the path", command[0])),
+                None => {
+                    return report.wrong(&format!("[agent] use = \"{name}\", and no `{}` is on the path", command[0]));
+                }
             },
             (Ok(command), None) => match found(&command[0]) {
                 Some(at) => {
-                    report.ok(&format!("`:agent` runs {}; it was not run", at.display()));
+                    report.ok(&format!("`:agent` runs {}{ran}", at.display()));
                     report.note(
                         "that is a command of your own: tuimex hands it text and cannot vouch for what it then does, \
                          opening a link included (use = \"claude\" is the one tuimex can)",
                     );
+                    at
                 }
-                None => report.wrong(&format!("[agent] command: `{}` is not a program on the path", command[0])),
+                None => {
+                    return report.wrong(&format!("[agent] command: `{}` is not a program on the path", command[0]));
+                }
             },
+        };
+        if self.agent {
+            self.asked(report, table, at);
+        }
+    }
+
+    /// `--agent` (ADR-067): the command as `:agent` runs it, in the same
+    /// directory and with the same time, once, on a sentence that holds
+    /// nothing of any mailbox. How it went is said; what it printed is not.
+    fn asked(&self, report: &mut Report, table: &config::AgentCommand, at: PathBuf) {
+        let mut agent = match crate::desk::agent(Some(table), &self.dirs.cache) {
+            Ok(Some(agent)) => agent,
+            Ok(None) => return,
+            Err(error) => return report.wrong(&error.to_string()),
+        };
+        if let Err(error) = files::private_dir(&agent.dir) {
+            return report.wrong(&format!("{}: {error}", agent.dir.display()));
+        }
+        let words: Vec<String> = agent.command.iter().map(|word| shell_word(word)).collect();
+        // The program that was found is the one run.
+        agent.command[0] = at.to_string_lossy().into_owned();
+        let started = Instant::now();
+        let how = "asked once, with a fixed sentence and nothing from any mailbox";
+        match agent::run(&agent, agent::PROBE, &Cancel::default()) {
+            Ok(_) => report.ok(&format!("{how}, it answered in {:.1}s", started.elapsed().as_secs_f32())),
+            Err(error) => report.wrong(&format!(
+                "{how}: {error}\nto read what it says, run it yourself: echo ready | {}",
+                words.join(" ")
+            )),
         }
     }
 
@@ -496,6 +540,16 @@ impl Doctor<'_> {
     }
 }
 
+/// `word` as it is typed after a shell's prompt.
+fn shell_word(word: &str) -> String {
+    let plain = |c: char| c.is_ascii_alphanumeric() || "-_./=:,".contains(c);
+    if !word.is_empty() && word.chars().all(plain) {
+        word.to_string()
+    } else {
+        format!("'{}'", word.replace('\'', "'\\''"))
+    }
+}
+
 /// What the terminal answers when asked for its image protocol.
 fn pictures() -> String {
     if !std::io::IsTerminal::is_terminal(&std::io::stdout()) {
@@ -514,7 +568,7 @@ fn pictures() -> String {
 }
 
 /// `tuimex doctor`, against the network and the keyring.
-pub fn command(config: Option<&Path>, redact: bool) -> Result<ExitCode> {
+pub fn command(config: Option<&Path>, redact: bool, agent: bool) -> Result<ExitCode> {
     let dirs = Dirs::from_env()?;
     let path = config::path(config, &dirs.config);
     let doctor = Doctor {
@@ -526,6 +580,7 @@ pub fn command(config: Option<&Path>, redact: bool) -> Result<ExitCode> {
         env: &|key| std::env::var(key).ok(),
         pictures: pictures(),
         redact,
+        agent,
     };
     let fine = doctor.run(&mut |line| println!("{line}"));
     Ok(if fine { ExitCode::SUCCESS } else { ExitCode::FAILURE })

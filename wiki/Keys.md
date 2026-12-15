@@ -20,6 +20,7 @@ key on it is in that table.
 | `1-9` | section by position |
 | `u` | undo the last action |
 | `A` | what the agent can do here |
+| `y` `Esc` | while an agent's suggestions are beside the rows: apply the archives and flags among them, dismiss them |
 | `^l` | redraw |
 | `gc` `F2` | the calendar |
 
@@ -64,6 +65,7 @@ The list's action keys work here too.
 | `h` `l` | who it is from, on From; `Left` `Right` do the same |
 | `Enter` | write the text in your editor |
 | `^a` `^s` `^d` | attach a file, the send summary, save the draft |
+| `^g` | what the agent can do, from any field; `A` is a letter in the ones you type into |
 
 ## In the calendar
 

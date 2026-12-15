@@ -90,12 +90,16 @@ fn sync_takes_an_account_or_none_and_is_not_an_agent_command() {
 }
 
 #[test]
-fn setup_takes_the_config_and_nothing_else_and_doctor_takes_redact_too() {
+fn setup_takes_the_config_and_nothing_else_and_doctor_takes_redact_and_agent_too() {
     let parse = |args: &[&str]| Args::try_parse_from(args).map(|args| (args.command, args.config));
     assert_eq!(parse(&["tuimex", "setup"]).unwrap(), (Some(Run::Setup), None));
     let elsewhere = parse(&["tuimex", "doctor", "--config", "/c.toml"]).unwrap();
-    assert_eq!(elsewhere, (Some(Run::Doctor { redact: false }), Some(PathBuf::from("/c.toml"))));
-    assert_eq!(parse(&["tuimex", "doctor", "--redact"]).unwrap(), (Some(Run::Doctor { redact: true }), None));
+    assert_eq!(elsewhere, (Some(Run::Doctor { redact: false, agent: false }), Some(PathBuf::from("/c.toml"))));
+    let redacted = parse(&["tuimex", "doctor", "--redact"]).unwrap();
+    assert_eq!(redacted, (Some(Run::Doctor { redact: true, agent: false }), None));
+    let asked = parse(&["tuimex", "doctor", "--agent"]).unwrap();
+    assert_eq!(asked, (Some(Run::Doctor { redact: false, agent: true }), None), "the agent is run only when asked");
+    assert!(parse(&["tuimex", "doctor", "--agent=yes"]).is_err() && parse(&["tuimex", "sync", "--agent"]).is_err());
     assert!(parse(&["tuimex", "doctor", "--redact=yes"]).is_err() && parse(&["tuimex", "setup", "--redact"]).is_err());
     assert!(parse(&["tuimex", "setup", "--password", "x"]).is_err(), "no flag takes a secret");
 }

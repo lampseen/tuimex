@@ -5,4 +5,4 @@
 {default}    {brightblue}personal{default}   {default b}Fernway Weekly{default}          This week: winter routes, a gear swap and one trail closure            {brightblack} 10:15{default}    
 {default}                                                                                                                        
 {default}  {brightblack}2 of 24 -{default} thread of 5                                                                     sending in 6s{brightblack} - {red}1 not sent{default}  
-{default}  Enter {brightblack}open - {default}zo {brightblack}unfold - {default}e {brightblack}archive - {default}r {brightblack}reply - {default}? {brightblack}help{default}                                                                 
+{default}  Enter {brightblack}open - {default}zo {brightblack}unfold - {default}e {brightblack}archive - {default}r {brightblack}reply - {default}c {brightblack}write - {default}A {brightblack}agent - {default}? {brightblack}help{default}                                             

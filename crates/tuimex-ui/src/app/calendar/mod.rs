@@ -553,7 +553,7 @@ impl App {
             "global.undo" => self.calendar_undo(false),
             "global.agent" if matches!(self.cal.panel, Panel::Links(_)) => self.event_link_agent(),
             "global.agent" if self.agent => self.say(say::err("A: nothing here for the agent")),
-            "global.agent" => self.agent_menu(),
+            "global.agent" => self.agent_menu("global.agent"),
             "global.redraw" => self.redraw = true,
             _ => {}
         }
@@ -834,7 +834,8 @@ impl App {
             (Panel::Links(at), Some(entry)) => {
                 let (rows, urls) = parts::links(entry);
                 let (n, from, shown, entries) = window(rows, at);
-                let hint = keys(&["links.number", "links.choose", "global.agent", "links.close"]);
+                let agent: &[&str] = if self.agent { &["global.agent"] } else { &[] };
+                let hint = keys(&[&["links.number", "links.choose"], agent, &["links.close"]].concat());
                 let mut panel = list::panel("Links", entries, shown, width);
                 panel.extend(place.advised.lines());
                 (panel, Some(opens(urls.get(at).map_or("", String::as_str))), Some(hint), (from, n))

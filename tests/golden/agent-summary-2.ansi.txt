@@ -1,0 +1,4 @@
+{fg}    {warn}▲ Sender differs from the thread{dim} · earlier messages came from priya@example.org{fg}                                     
+{fg}                                                                                                                        
+{fg}                                                                                            sending in 6s{dim} · {err}1 not sent{fg}  
+{fg}  r {dim}reply · {fg}e {dim}archive · {fg}n b {dim}next, previous · {fg}a {dim}files · {fg}A {dim}agent · {fg}Esc {dim}back{fg}                                               

@@ -1,0 +1,40 @@
+{fg}  {fg b}Mail{fg}   {dim}Calendar{fg}                                                                                                       
+{fg}  {fg b}Thursday's review{fg}                                                                                                     
+{fg}                                                                                                                        
+{fg}    {dim}From     robin@example.com{fg}   {fg b}robin.vale@example.org{fg}   {dim}desk@example.org{fg}                                              
+{fg}    {dim}To       {fg}Priya Raman {dim}<priya@example.org>{fg}                                                                            
+{fg}    {dim}Cc       {fg}Dmitri Volkov {dim}<dmitri@example.org>{fg}                                                                         
+{fg}    {dim}Bcc      {fg}                                                                                                           
+{fg}    {dim}Subject  {fg b}Thursday's review{fg}                                                                                          
+{fg}                                                                                                                        
+{fg}    {agent}◇ Writing a message{dim} · from your words alone{fg}                                                                         
+{fg}                                                                                                                        
+{fg}                                                                                                                        
+{fg}                                                                                                                        
+{fg}                                                                                                                        
+{fg}                                                                                                                        
+{fg}                                                                                                                        
+{fg}                                                                                                                        
+{fg}                                                                                                                        
+{fg}                                                                                                                        
+{fg}                                                                                                                        
+{fg}                                                                                                                        
+{fg}                                                                                                                        
+{fg}                                                                                                                        
+{fg}                                                                                                                        
+{fg}                                                                                                                        
+{fg}                                                                                                                        
+{fg}                                                                                                                        
+{fg}                                                                                                                        
+{fg}                                                                                                                        
+{fg}                                                                                                                        
+{fg}                                                                                                                        
+{fg}                                                                                                                        
+{fg}                                                                                                                        
+{fg}                                                                                                                        
+{fg}                                                                                                                        
+{fg}                                                                                                                        
+{fg}                                                                                                                        
+{fg}                                                                                                                        
+{fg}                                                                                   {dim}agent saw placeholders for{fg} 1 person  
+{fg}  Esc {dim}cancel{fg}                                                                                                            

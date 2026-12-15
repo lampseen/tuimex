@@ -40,7 +40,7 @@ const ASCII_16: &str = "ascii-16";
 /// Every output of mail this test can draw; the calendar's are listed in
 /// `calendar`. `no_output_goes_undrawn` fails when the design has one that
 /// is in neither.
-const DRAWN: [&str; 105] = [
+const DRAWN: [&str; 130] = [
     "places-0",
     "places-1",
     "places-2",
@@ -88,6 +88,10 @@ const DRAWN: [&str; 105] = [
     "compose-agent-working",
     "compose-agent-reply",
     "compose-agent-tidy",
+    "compose-agent-write-working",
+    "compose-agent-write",
+    "agent-write-0",
+    "agent-write-1",
     "agent-reply-0",
     "agent-reply-1",
     "agent-reply-2",
@@ -111,6 +115,15 @@ const DRAWN: [&str; 105] = [
     "agent-link-0",
     "agent-link-1",
     "agent-link-2",
+    "reader-agent-summary-working",
+    "reader-agent-summary",
+    "reader-agent-summary-80-ascii",
+    "reader-agent-summary-cut",
+    "agent-summary-0",
+    "agent-summary-1",
+    "agent-summary-2",
+    "agent-summary-3",
+    "agent-summary-4",
     "list-preview-focus",
     "list-wide",
     "list-wide-preview-focus",
@@ -137,6 +150,18 @@ const DRAWN: [&str; 105] = [
     "agent-menu-2",
     "agent-menu-3",
     "agent-menu-4",
+    "agent-menu-5",
+    "agent-menu-6",
+    "list-triage",
+    "list-triage-80-ascii",
+    "agent-triage-0",
+    "agent-triage-1",
+    "agent-triage-2",
+    "agent-triage-3",
+    "agent-triage-4",
+    "agent-triage-5",
+    "agent-triage-6",
+    "agent-triage-7",
     "list-drafts",
     "help-filtered",
     "list-browser-ask",
@@ -350,6 +375,9 @@ fn draw(name: &str, width: usize, rows: usize) -> Option<Vec<Line>> {
         panel: Vec::new(),
         top: 0,
         now: fx::NOW,
+        // As a config with an `[agent]` table sets it up.
+        agent: true,
+        suggested: &[],
     };
     let on =
         |rows: &[Row], i: usize, marks: &[MessageId]| list::position(i + 1, rows.len(), list::target(&rows[i], marks));
@@ -501,14 +529,15 @@ fn usual_mail() -> Vec<Listed> {
     fx::inbox().into_iter().chain(fx::outbox()).collect()
 }
 
-/// Types `keys`: a return is Enter, a tab Tab, `^x` the chord and `⌥x`
-/// Alt with `x`.
+/// Types `keys`: a return is Enter, a tab Tab, an escape Esc, `^x` the
+/// chord and `⌥x` Alt with `x`.
 fn press(app: &mut App, keys: &str) {
     let mut chars = keys.chars();
     while let Some(c) = chars.next() {
         app.key(match c {
             '\r' => Key::Enter,
             '\t' => Key::Tab,
+            '\x1b' => Key::Esc,
             '^' => Key::Ctrl(chars.next().unwrap()),
             '⌥' => Key::Alt(chars.next().unwrap()),
             other => Key::Char(other),
@@ -591,6 +620,21 @@ fn reading(name: &str, width: usize, height: usize) -> Option<Vec<Line>> {
     let notice = |mut app: App| app.lines(120, 40)[3..3 + height].to_vec();
     let link_strip = |mut app: App| app.lines(120, 40)[40 - height..].to_vec();
     let asking = "o:agent link 1\r";
+    // The Halden thread's last message, the one whose sender differs, with
+    // `A s` pressed and what the agent says, if anything yet, told.
+    let summarised = |keys: &str, said: Option<Result<String, &str>>| {
+        let (mut app, mut fake) = (app(usual_mail()), fx::Fake::default());
+        read(&mut app, &mut fake, "halden-3");
+        press(&mut app, "As");
+        let asked =
+            app.asks().into_iter().find(|ask| matches!(ask.action, Action::Agent(_))).expect("the agent is asked");
+        if let Some(said) = said {
+            app.event(Event::AgentText { serial: asked.serial, text: said.map_err(str::to_string) });
+        }
+        press(&mut app, keys);
+        app
+    };
+    let summary = || Some(Ok(fx::AGENT_SUMMARY.to_string()));
     Some(match name.strip_suffix("-80-ascii").unwrap_or(name) {
         "reader-plain" => opened("halden-1", "", 0).lines(width, height),
         "reader-html" => opened("newsletter", "", 0).lines(width, height),
@@ -609,8 +653,20 @@ fn reading(name: &str, width: usize, height: usize) -> Option<Vec<Line>> {
         "agent-link-0" => link_strip(opened("bank", "o1", 0)),
         "agent-link-1" => link_strip(opened("bank", "o1A", 1)),
         "agent-link-2" => link_strip(opened("bank", "o1A", 2)),
-        "agent-menu-1" => reader_strip(opened("halden-1", "A", 0), 1, 3),
+        "agent-menu-1" => reader_strip(opened("halden-1", "A", 0), 1, 4),
+        "reader-agent-summary-working" => summarised("", None).lines(width, height),
+        "reader-agent-summary" => summarised("", summary()).lines(width, height),
+        "reader-agent-summary-cut" => {
+            let long = format!("{}\n{}", fx::AGENT_SUMMARY, fx::AGENT_SUMMARY_MORE);
+            summarised("", Some(Ok(long))).lines(width, height)
+        }
+        "agent-summary-0" => reader_strip(summarised("", None), 1, 2),
+        // The blank row, the heading, five lines and the line under them.
+        "agent-summary-1" => reader_strip(summarised("", summary()), 1, 8),
+        "agent-summary-2" => reader_strip(summarised("\x1b", summary()), 1, 0),
+        "agent-summary-3" => reader_strip(summarised("", Some(Err("the agent command exited with 1"))), 1, 0),
         "agent-menu-3" => link_strip(opened("bank", "oA", 0)),
+        "agent-triage-7" => reader_strip(opened("halden-1", ":agent triage\r", 0), 1, 0),
         "reader-notices-0" => notice(opened("halden-1", "", 0)),
         "reader-notices-1" => notice(opened("vault", "", 0)),
         "reader-notices-2" => {
@@ -722,6 +778,43 @@ fn session(name: &str, width: usize, height: usize) -> Option<Vec<Line>> {
             app.lines(width, height)
         }
         "agent-menu-0" => typed("pjA", 5),
+        // `A g` over the unread rows of the Inbox, the question answered
+        // and the stand-in's lines told; then what each step's caption
+        // types.
+        "list-triage"
+        | "list-triage-80-ascii"
+        | "agent-triage-1"
+        | "agent-triage-2"
+        | "agent-triage-3"
+        | "agent-triage-4"
+        | "agent-triage-6" => {
+            let (mut app, mut fake) = (app(usual_mail()), fx::Fake::default());
+            let whole = name.starts_with("list-triage");
+            press(&mut app, if whole { "Agy" } else { "pAgy" });
+            match name {
+                "agent-triage-1" => {}
+                "agent-triage-6" => {
+                    let serial = app.asks().last().expect("the rows are sent").serial;
+                    app.event(Event::AgentText { serial, text: Err("the agent command exited with 1".to_string()) });
+                }
+                _ => answer(&mut app, &mut fake, usize::MAX),
+            }
+            press(
+                &mut app,
+                match name {
+                    "agent-triage-3" => "y",
+                    "agent-triage-4" => "yu",
+                    _ => "",
+                },
+            );
+            if whole { app.lines(width, height) } else { strip(&mut app, 5) }
+        }
+        "agent-triage-0" => typed("pAg", 5),
+        "agent-triage-5" => {
+            let mut app = app(usual_mail().into_iter().chain(fx::drafts()).collect());
+            press(&mut app, "p4:agent triage\r");
+            strip(&mut app, 5)
+        }
         "agent-menu-4" => {
             let mut app = app(usual_mail());
             app.set_up(fx::identities(), false);
@@ -871,10 +964,16 @@ fn writing(name: &str, width: usize, height: usize) -> Option<Vec<Line>> {
         app.event(Event::AgentText { serial: asked.serial, text });
     };
     let reply = ":agent reply agree to 45 days";
+    // The user's own new message, answering nothing, with no body yet.
+    let new = |typed: &str| {
+        let mail = fx::inbox().into_iter().chain([fx::own_new("")]).collect();
+        open(mail, minutes(1), true, &format!("\t\t\t\t\t{typed}"))
+    };
+    let write = format!(":agent write {}\r", fx::WRITE_ASKED);
     Some(match name {
         "compose" => {
             let mail = usual_mail().into_iter().chain([fx::agent_draft()]).collect();
-            let mut app = open(mail, minutes(-22), false, "");
+            let mut app = open(mail, minutes(-22), true, "");
             app.key(Key::Ctrl('d'));
             press(&mut app, "\t\t\t\t\t\t");
             app.lines(width, height)
@@ -905,6 +1004,14 @@ fn writing(name: &str, width: usize, height: usize) -> Option<Vec<Line>> {
             answer(&mut app, Ok(fx::AGENT_TIDIED));
             app.lines(width, height)
         }
+        "compose-agent-write-working" => new(&write).lines(width, height),
+        "compose-agent-write" => {
+            let mut app = new(&write);
+            answer(&mut app, Ok(&fx::AGENT_WRITTEN.replace("Priya", "[person-1a]")));
+            app.lines(width, height)
+        }
+        "agent-write-0" => compose_strip(&mut new(&format!("Aw{}", fx::WRITE_ASKED))),
+        "agent-write-1" => compose_strip(&mut new(":agent write\r")),
         "agent-reply-0" => compose_strip(&mut own("", true, reply)),
         "agent-reply-1" => compose_strip(&mut own("", true, &format!("{reply}\r"))),
         "agent-reply-2" => {
@@ -918,9 +1025,17 @@ fn writing(name: &str, width: usize, height: usize) -> Option<Vec<Line>> {
             compose_strip(&mut app)
         }
         "agent-failed-1" => compose_strip(&mut own(fx::YOURS, false, ":agent tidy\r")),
-        "agent-menu-2" => compose_strip_over(&mut own(fx::YOURS, true, "A"), 4),
-        // The panel is its blank row, its title and the three functions.
-        "agent-completion-0" => compose_strip_over(&mut own(fx::YOURS, true, ":agent \t"), 5),
+        "agent-menu-2" => compose_strip_over(&mut own(fx::YOURS, true, "A"), 5),
+        // `r` opens the saved message with the cursor on From; one Tab puts
+        // it in To, where `A` would be a letter.
+        "agent-menu-5" | "agent-menu-6" => {
+            let mail = fx::inbox().into_iter().chain([fx::own_new("")]).collect();
+            let with = name == "agent-menu-5";
+            compose_strip_over(&mut open(mail, minutes(1), with, "\t^g"), if with { 5 } else { 0 })
+        }
+        "agent-summary-4" => compose_strip(&mut own(fx::YOURS, true, ":agent summary\r")),
+        // The panel is its blank row, its title and the six functions.
+        "agent-completion-0" => compose_strip_over(&mut own(fx::YOURS, true, ":agent \t"), 8),
         _ => return reading(name, width, height),
     })
 }
@@ -1148,7 +1263,14 @@ fn send_summary() {
 
 #[test]
 fn compose_agent() {
-    ["working", "reply", "tidy"].iter().for_each(|step| both(&format!("compose-agent-{step}")));
+    ["working", "reply", "tidy", "write-working", "write"]
+        .iter()
+        .for_each(|step| both(&format!("compose-agent-{step}")));
+}
+
+#[test]
+fn agent_write() {
+    steps("agent-write", 2);
 }
 
 #[test]
@@ -1230,7 +1352,23 @@ fn browser_copy() {
 
 #[test]
 fn agent_menu() {
-    steps("agent-menu", 5);
+    steps("agent-menu", 7);
+}
+
+#[test]
+fn agent_triage() {
+    both("list-triage");
+    check(DEFAULT, "list-triage-80-ascii");
+    steps("agent-triage", 8);
+}
+
+#[test]
+fn agent_summary() {
+    both("reader-agent-summary-working");
+    both("reader-agent-summary");
+    check(DEFAULT, "reader-agent-summary-80-ascii");
+    both("reader-agent-summary-cut");
+    steps("agent-summary", 5);
 }
 
 #[test]

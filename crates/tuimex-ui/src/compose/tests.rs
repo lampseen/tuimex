@@ -318,7 +318,8 @@ fn a_field_shows_a_recipient_to_a_line_and_what_does_not_parse_as_typed() {
     c.to = "Priya Raman <priya@example.org>, dmitri@, ".into();
     c.subject = "Lunch".into();
     c.body = "one\n\ntwo\n\n\n\nthree".into();
-    let view = super::View { identities: &ids, left: None, right: Line::new(), command: None, panel: Vec::new() };
+    let view =
+        super::View { identities: &ids, left: None, right: Line::new(), command: None, panel: Vec::new(), agent: true };
     let rows = text(&c.screen(&view, 60, 20));
     let want = [
         "  Lunch",

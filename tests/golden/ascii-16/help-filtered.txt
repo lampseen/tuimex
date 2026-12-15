@@ -2,15 +2,21 @@
   Help                                                                                                                  
                                                                                                                         
     Everywhere                                                                                                          
-    A                        what the agent can do                                                                      
+    A                                             what the agent can do                                                 
                                                                                                                         
     Agent (after A)                                                                                                     
-    r                        write a reply                                                                              
-    t                        tidy, in compose                                                                           
-    l                        review a link, in links                                                                    
+    r                                             write a reply                                                         
+    w                                             write from your words                                                 
+    t                                             tidy, in compose                                                      
+    s                                             summarise the thread                                                  
+    g                                             triage marked or unread                                               
+    l                                             review a link, in links                                               
+                                                                                                                        
+    Compose                                                                                                             
+    ^g                                            agent menu, any field                                                 
                                                                                                                         
     Commands                                                                                                            
-    :agent reply|tidy|link   reply, tidy or link: hand text to the agent                                                
+    :agent reply|write|tidy|summary|triage|link   reply, write, tidy, summary, triage, link: hand text to the agent     
                                                                                                                         
                                                                                                                         
                                                                                                                         
@@ -30,11 +36,5 @@
                                                                                                                         
                                                                                                                         
                                                                                                                         
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
-  5 of 145 shown                                                                            sending in 6s - 1 not sent  
+  9 of 151 shown                                                                            sending in 6s - 1 not sent  
   /agent                                                                                                                

@@ -16,11 +16,20 @@ needs you is bright: unread is bold, a flagged row is bright and ends in
 Move with `j` `k`, `gg` `G` for the first and last row, `^d` `^u` for half
 a page. `h` `l`, `Tab` or a digit change section.
 
+With an agent set up, `A` then `g` asks it what to do with the rows you
+marked, or with the unread ones: it asks you first, then shows `archive`,
+`answer`, `flag` or `leave` and a few words where a row's own words go.
+`y` archives and flags as it said and `u` takes that back; `Esc` dismisses
+them. See [The agent](The-agent#triage-suggests-and-you-apply).
+
 When an account cannot reach its server, the right of the status line says
 which and when it will try again (`work offline · retry in 16s · last
 synced 12:41`), and that account's rows say `stale`, instead of the list
 looking fresh when it is not. A first sync of a large
-mailbox says how far it has got.
+mailbox says how far it has got. It fills the Inbox first, then Sent,
+Drafts, Trash and Junk, then the folders your config names, and the
+Archive last: on Gmail that is All Mail, which holds everything, so it is
+the long wait.
 
 ## Threads
 
@@ -67,6 +76,7 @@ the list with the cursor where it was.
 | `a` | its files: see [Attachments](Attachments) |
 | `B` | the sealed copy in your browser |
 | `e` `d` `s` `m` `M` `r` `R` `f` | as in the list |
+| `A` `s` | with an agent set up, a few lines on the conversation under the message, kept nowhere: see [The agent](The-agent#a-summary-is-read-beside-the-message-never-instead-of-it) |
 
 Mail is read as text. An HTML message becomes its words: headings,
 paragraphs, lists, quotes, and a table as its rows. A link is its text

@@ -10,7 +10,7 @@
 {default}    :move <folder>                                    {brightblack}move what is selected to a folder{default}                                 
 {default}    :section <name>                                   {brightblack}switch to a section by name{default}                                       
 {default}    :account [name]                                   {brightblack}show one account only; alone, every account{default}                       
-{default}    :agent reply|tidy|link                            {brightblack}reply, tidy or link: hand text to the agent{default}                       
+{default}    :agent reply|write|tidy|summary|triage|link       {brightblack}reply, write, tidy, summary, triage, link: hand text to the agent{default} 
 {default}    :compose [address]                                {brightblack}write a new message{default}                                               
 {default}    :reply                                            {brightblack}reply to the sender{default}                                               
 {default}    :replyall                                         {brightblack}reply to everyone{default}                                                 
@@ -36,5 +36,5 @@
 {default}    :q                                                {brightblack}quit from the list; back elsewhere{default}                                
 {default}    :qa                                               {brightblack}quit{default}                                                              
 {default}                                                                                                                        
-{default}  {brightblack}145 keys and commands - lines 38-71 of 71{default}                                                 sending in 6s{brightblack} - {red}1 not sent{default}  
+{default}  {brightblack}151 keys and commands - lines 45-78 of 78{default}                                                 sending in 6s{brightblack} - {red}1 not sent{default}  
 {default}  type {brightblack}to filter - {default}^d ^u {brightblack}scroll - {default}Esc {brightblack}back{default}                                                                              

@@ -90,8 +90,18 @@ table. A sequence such as `gg` waits 500 ms for its second key.
 | key | does |
 |---|---|
 | `r` | write a reply |
+| `w` | write from your words |
 | `t` | tidy, in compose |
+| `s` | summarise the thread |
+| `g` | triage marked or unread |
 | `l` | review a link, in links |
+
+## Suggestions (after A g)
+
+| key | does |
+|---|---|
+| `y` | archive, flag as said |
+| `Esc` | dismiss them |
 
 ## Invitation (after i)
 
@@ -168,6 +178,7 @@ table. A sequence such as `gg` waits 500 ms for its second key.
 | `Left Right` | as h and l |
 | `Enter` | edit body in $EDITOR |
 | `^a` | attach a file |
+| `^g` | agent menu, any field |
 | `^s` | send summary |
 | `^d` | save the draft |
 | `Esc` | close; keep or discard |

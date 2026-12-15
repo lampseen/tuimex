@@ -231,6 +231,23 @@ fn a_failing_agent_command_is_told_in_the_design_s_words() {
     assert_eq!(told(&mut desk, Duration::from_secs(10)), [failed]);
 }
 
+/// Compose shows "Writing a reply" until its ask is answered, so a
+/// command that could not be started answers it as one that failed does.
+#[test]
+fn an_agent_directory_that_cannot_be_made_is_told_to_compose_and_to_a_link_and_nothing_is_run() {
+    let root = scratch("agent-no-dir");
+    let mut desk = desk(&root, Some("touch ../../ran; echo ready"));
+    fs::create_dir_all(root.join("cache")).unwrap();
+    fs::write(root.join("cache/agent"), "").unwrap();
+    desk.ask(ask(4, Action::Agent(AgentAsk::Tidy { body: "me and Dmitri".into() })));
+    desk.ask(link(5, 1, bank()));
+    let told = told(&mut desk, Duration::from_secs(10));
+    let why = |text: &str| text.starts_with(&format!("{}: ", root.join("cache/agent").display()));
+    assert!(matches!(&told[..], [Event::AgentText { serial: 4, text: Err(text) }, ..] if why(text)), "{told:?}");
+    assert!(told.iter().any(|e| matches!(e, Event::ActionFailed { serial: 5, reason, .. } if why(reason))), "{told:?}");
+    assert!(!root.join("ran").exists() && !desk.working(), "nothing was started");
+}
+
 #[test]
 fn a_cancelled_agent_command_is_killed_and_tells_nothing() {
     let root = scratch("agent-cancel");

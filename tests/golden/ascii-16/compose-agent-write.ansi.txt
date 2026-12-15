@@ -1,0 +1,40 @@
+{default}  {default b}Mail{default}   {brightblack}Calendar{default}                                                                                                       
+{default}  {default b}Thursday's review{default}                                                                                                     
+{default}                                                                                                                        
+{default}    {brightblack}From     robin@example.com{default}   {default b}robin.vale@example.org{default}   {brightblack}desk@example.org{default}                                              
+{default}    {brightblack}To       {default}Priya Raman {brightblack}<priya@example.org>{default}                                                                            
+{default}    {brightblack}Cc       {default}Dmitri Volkov {brightblack}<dmitri@example.org>{default}                                                                         
+{default}    {brightblack}Bcc      {default}                                                                                                           
+{default}    {brightblack}Subject  {default b}Thursday's review{default}                                                                                          
+{default}                                                                                                                        
+{default}    {cyan}% Written by an agent{brightblack} - 23 Nov 14:21{default}                                                                                
+{default}                                                                                                                        
+{default}    Hi Priya,                                                                                                           
+{default}                                                                                                                        
+{default}    Could we move Thursday's review to Friday at ten? If that time does not suit                                        
+{default}    you, tell me one that does.                                                                                         
+{default}                                                                                                                        
+{default}    Thanks                                                                                                              
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}                                                                                   {brightblack}agent saw placeholders for{default} 1 person  
+{default}  {green}+{default} Message written{brightblack} - u to undo{default}                                                                                         

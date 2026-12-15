@@ -37,4 +37,4 @@
 {fg}                                                                                                                        
 {fg}                                                                                                                        
 {fg}  {dim}2 of 24 ·{fg} thread of 5                                                {err}work offline{dim} · retry in 16s · last synced 12:41{fg}  
-{fg}  Enter {dim}open · {fg}zo {dim}unfold · {fg}e {dim}archive · {fg}r {dim}reply · {fg}? {dim}help{fg}                                                                 
+{fg}  Enter {dim}open · {fg}zo {dim}unfold · {fg}e {dim}archive · {fg}r {dim}reply · {fg}c {dim}write · {fg}A {dim}agent · {fg}? {dim}help{fg}                                             

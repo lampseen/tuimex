@@ -4,8 +4,9 @@
 /// what is displayed. An escape sequence in a message is otherwise a way to
 /// retitle the window or write to the clipboard, and a bidirectional
 /// override makes a person see different words from the ones an agent reads
-/// (ADR-017).
-pub(crate) fn clean(s: &str) -> String {
+/// (ADR-017). What an agent says of a message is drawn through this too
+/// (ADR-072).
+pub fn clean(s: &str) -> String {
     s.chars()
         .filter(|&c| {
             matches!(c, '\n' | '\t')

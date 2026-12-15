@@ -1,0 +1,40 @@
+{fg}  {fg b}Mail{fg}   {dim}Calendar{fg}                                                                                                       
+{fg}  {fg b}Thursday's review{fg}                                                                                                     
+{fg}                                                                                                                        
+{fg}    {dim}From     robin@example.com{fg}   {fg b}robin.vale@example.org{fg}   {dim}desk@example.org{fg}                                              
+{fg}    {dim}To       {fg}Priya Raman {dim}<priya@example.org>{fg}                                                                            
+{fg}    {dim}Cc       {fg}Dmitri Volkov {dim}<dmitri@example.org>{fg}                                                                         
+{fg}    {dim}Bcc      {fg}                                                                                                           
+{fg}    {dim}Subject  {fg b}Thursday's review{fg}                                                                                          
+{fg}                                                                                                                        
+{fg}    {agent}◇ Written by an agent{dim} · 23 Nov 14:21{fg}                                                                                
+{fg}                                                                                                                        
+{fg}    Hi Priya,                                                                                                           
+{fg}                                                                                                                        
+{fg}    Could we move Thursday's review to Friday at ten? If that time does not suit                                        
+{fg}    you, tell me one that does.                                                                                         
+{fg}                                                                                                                        
+{fg}    Thanks                                                                                                              
+{fg}                                                                                                                        
+{fg}                                                                                                                        
+{fg}                                                                                                                        
+{fg}                                                                                                                        
+{fg}                                                                                                                        
+{fg}                                                                                                                        
+{fg}                                                                                                                        
+{fg}                                                                                                                        
+{fg}                                                                                                                        
+{fg}                                                                                                                        
+{fg}                                                                                                                        
+{fg}                                                                                                                        
+{fg}                                                                                                                        
+{fg}                                                                                                                        
+{fg}                                                                                                                        
+{fg}                                                                                                                        
+{fg}                                                                                                                        
+{fg}                                                                                                                        
+{fg}                                                                                                                        
+{fg}                                                                                                                        
+{fg}                                                                                                                        
+{fg}                                                                                   {dim}agent saw placeholders for{fg} 1 person  
+{fg}  {ok}✓{fg} Message written{dim} · u to undo{fg}                                                                                         

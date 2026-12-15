@@ -2,6 +2,7 @@
                                                                                                                         
   Agent                                                                                                                 
     r   write a reply                                                                                                   
+    s   summarise the thread                                                                                            
                                                                                                                         
   nothing is sent until you pick                                                            sending in 6s · 1 not sent  
   Esc cancel                                                                                                            

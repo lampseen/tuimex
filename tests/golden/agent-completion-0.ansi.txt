@@ -11,7 +11,10 @@
 {fg}                                                                                                                        
 {fg}  {fg b}:agent{fg}                                                                                                                
 {acc bg=sel}▌{fg bg=sel}   reply [guidance]        {dim bg=sel}write the body from the thread{fg bg=sel}                                                              
+{fg}    write <what to say>     {dim}write the body from your words alone{fg}                                                        
 {fg}    tidy                    {dim}clean up the body you wrote{fg}                                                                 
+{fg}    summary                 {dim}a few lines on the thread, kept nowhere{fg}                                                     
+{fg}    triage                  {dim}suggest archive, answer, flag or leave for rows{fg}                                             
 {fg}    link <n>                {dim}ask about a link; the agent opens nothing{fg}                                                   
 {fg}                                                                                                                        
 {fg}                                                                                                                        

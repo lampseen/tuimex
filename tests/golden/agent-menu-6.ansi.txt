@@ -1,0 +1,5 @@
+{fg}    {dim}Subject  {fg b}Thursday's review{fg}                                                                                          
+{fg}                                                                                                                        
+{fg}                                                                                                                        
+{fg}                                                                                                                        
+{fg}  {err}E ^g: no agent is set up{dim} · add an [agent] table to the config{fg}                                                         

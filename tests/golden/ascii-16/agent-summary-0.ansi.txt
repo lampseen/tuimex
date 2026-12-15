@@ -1,0 +1,6 @@
+{default}    {yellow}^ Sender differs from the thread{brightblack} - earlier messages came from priya@example.org{default}                                     
+{default}                                                                                                                        
+{default}    {cyan}% Writing a summary{brightblack} - from the 3 messages of the thread{default}                                                             
+{default}                                                                                                                        
+{default}                                                                      {brightblack}agent saw placeholders for{default} 3 people, 4 addresses  
+{default}  Esc {brightblack}cancel{default}                                                                                                            

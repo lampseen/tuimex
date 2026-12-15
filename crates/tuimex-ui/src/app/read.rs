@@ -7,20 +7,22 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 
 use tuimex_core::{
-    Action, Attachment, Body, Check, Envelope, Event, Link, Listed, MessageId, Start, Unsubscribe, thread,
+    Action, AgentAsk, Attachment, Body, Check, Envelope, Event, Link, Links, Listed, MessageId, Redacted,
+    SUMMARY_LINES, Start, Unsubscribe, redact, thread,
 };
 
 use super::{App, Mode};
 use crate::calendar::Invited;
+use crate::compose;
 use crate::editor::Editor;
 use crate::glyphs::{AGENT, DOT, NOTICE};
 use crate::keymap::{self, Found, Key};
-use crate::layout::MARGIN;
+use crate::layout::{INDENT, MARGIN};
 use crate::list;
 use crate::palette::Tok;
 use crate::reader::{self, Look, Placed, Reader};
 use crate::say;
-use crate::span::{Line, cells, gap, run};
+use crate::span::{Line, cells, gap, run, wrap};
 use crate::spot::Target;
 
 #[derive(Debug, Default, PartialEq, Eq)]
@@ -103,6 +105,46 @@ impl Advised {
     }
 }
 
+/// What the agent was asked to make of the open message's thread
+/// (ADR-072), and what it said. It is held here and nowhere else: Esc or
+/// another message drops it.
+#[derive(Debug)]
+pub(super) struct Summary {
+    serial: u64,
+    messages: usize,
+    redacted: Redacted,
+    /// What came back, with its placeholders put back; `None` while asked.
+    said: Option<String>,
+}
+
+impl Summary {
+    /// The rows under the message: that the agent is writing, or what it
+    /// wrote as plain text, never more than `SUMMARY_LINES` of them.
+    fn lines(&self, width: usize) -> Vec<Line> {
+        let told = |line: Line| [vec![gap(INDENT)], line].concat();
+        let from = match self.messages {
+            1 => "the 1 message".to_string(),
+            n => format!("the {n} messages"),
+        };
+        let from = run(format!(" {DOT} from {from} of the thread"), Tok::Dim);
+        let Some(said) = &self.said else {
+            return vec![vec![], told(vec![run(format!("{AGENT} Writing a summary"), Tok::Agent), from])];
+        };
+        let measure = width.saturating_sub(INDENT + MARGIN).max(1);
+        let rows: Vec<String> = said
+            .lines()
+            .filter(|line| !line.trim().is_empty())
+            .flat_map(|line| wrap(line.replace('\t', "    ").trim_end(), measure))
+            .collect();
+        let mut lines = vec![vec![], told(vec![run(format!("{AGENT} Summary by an agent"), Tok::Agent), from])];
+        lines.extend(rows.iter().take(SUMMARY_LINES).map(|row| told(vec![run(row, Tok::Fg)])));
+        let cut = if rows.len() > SUMMARY_LINES { format!("Cut at {SUMMARY_LINES} lines. ") } else { String::new() };
+        let only = format!("{cut}Summary only. Nothing was changed, and nothing is kept.");
+        lines.push(told(vec![run(only, Tok::Dim)]));
+        lines
+    }
+}
+
 #[derive(Debug)]
 struct Open {
     id: MessageId,
@@ -111,6 +153,7 @@ struct Open {
     top: usize,
     panel: Panel,
     advised: Advised,
+    summary: Option<Summary>,
 }
 
 /// What the reader holds: the message open, and everything read so far.
@@ -308,7 +351,9 @@ impl App {
         if self.message(&id).is_some_and(|m| !std::mem::replace(&mut m.envelope.flags.seen, true)) {
             self.ask(Action::Seen(true), vec![id.clone()]);
         }
-        self.reading.open = Some(Open { id, thread: members, top: 0, panel: Panel::None, advised: Advised::default() });
+        self.end_summary();
+        let advised = Advised::default();
+        self.reading.open = Some(Open { id, thread: members, top: 0, panel: Panel::None, advised, summary: None });
     }
 
     /// The message a key pressed now is about: the one open in the
@@ -409,7 +454,75 @@ impl App {
     }
 
     pub(super) fn close_reader(&mut self) {
+        self.end_summary();
         self.reading.open = None;
+    }
+
+    /// Drops the summary, and stops the command still writing one. Whether
+    /// it was still being written.
+    fn end_summary(&mut self) -> bool {
+        let summary = self.reading.open.as_mut().and_then(|open| open.summary.take());
+        let working = summary.is_some_and(|summary| summary.said.is_none());
+        if working {
+            self.ask(Action::AgentCancel, Vec::new());
+        }
+        working
+    }
+
+    /// `:agent summary`, and `s` on the menu `A` opens on a row or in the
+    /// reader (ADR-072). The thread goes as it goes for a reply (ADR-017),
+    /// redacted with its link addresses withheld, and a message the thread
+    /// cannot be found for goes alone. A row's message is opened first, as
+    /// a reply is begun first.
+    pub(super) fn agent_summary(&mut self) {
+        if self.reading.open.is_none() {
+            let row = self.row(self.selected.min(self.count().saturating_sub(1)));
+            let row =
+                row.map(|row| (row.msg.envelope.id.clone(), row.msg.envelope.flags.draft || row.msg.sending.is_some()));
+            match row {
+                Some((id, false)) => self.read(id, None),
+                Some((_, true)) => return self.say(say::err(":agent summary: only mail received is summarised")),
+                None => return self.say(say::err(":agent summary: no message is open").key("Enter opens one")),
+            }
+        }
+        let Some(id) = self.reading.id().cloned() else { return };
+        let Some(from) = self.identities.iter().find(|i| i.account == id.account).map(|i| i.address.clone()) else {
+            return self.say(say::err(":agent summary: the config has no account to send from"));
+        };
+        let msg = self.mailbox.mail.iter().find(|m| m.envelope.id == id);
+        let answered = msg.and_then(|m| m.envelope.message_id.clone());
+        let mut thread = compose::thread(&self.mailbox.mail, &id.account, answered.as_deref());
+        if thread.is_empty() {
+            thread.extend(msg);
+        }
+        let names = compose::names(&thread, std::slice::from_ref(&from));
+        let names: Vec<&str> = names.iter().map(String::as_str).collect();
+        let redacted = redact(&compose::conversation(&thread, &from), &names, Links::Withheld);
+        let messages = thread.len();
+        self.end_summary();
+        let serial = self.ask(Action::Agent(AgentAsk::Summary { thread: redacted.text.clone() }), Vec::new());
+        self.set_panel(Panel::None, true);
+        if let Some(open) = &mut self.reading.open {
+            open.summary = Some(Summary { serial, messages, redacted, said: None });
+        }
+    }
+
+    /// Takes what the agent said for the summary asked, and hands back
+    /// anything else. A failure leaves the reader as it was.
+    pub(super) fn summary_told(&mut self, event: Event) -> Option<Event> {
+        let summary = self.reading.open.as_mut().and_then(|open| open.summary.as_mut());
+        let (summary, text) = match (summary, event) {
+            (Some(summary), Event::AgentText { serial, text }) if serial == summary.serial => (summary, text),
+            (_, event) => return Some(event),
+        };
+        match text {
+            Ok(text) => summary.said = Some(summary.redacted.restore(&text)),
+            Err(why) => {
+                self.reading.open.iter_mut().for_each(|open| open.summary = None);
+                self.say(say::err(format!(":agent summary: {why}")).then("nothing changed"));
+            }
+        }
+        None
     }
 
     /// The reader's screen, when a message is open.
@@ -434,7 +547,8 @@ impl App {
                 let (entries, from) = window(reader::links(body), *at);
                 let spots = list::panel_spots(entries.len(), width, |i| Target::Link(from + i));
                 let opens = vec![run("opens", Tok::Dim), run(format!(" {}", url.unwrap_or_default()), Tok::Fg)];
-                let hint = keys(&["links.number", "links.choose", "global.agent", "links.close"]);
+                let agent: &[&str] = if self.agent { &["global.agent"] } else { &[] };
+                let hint = keys(&[&["links.number", "links.choose"], agent, &["links.close"]].concat());
                 (list::panel("Links", entries, Some(at - from), width), spots, Some(opens), Some(hint), Vec::new())
             }
             (Panel::Files(at), _) => {
@@ -457,8 +571,18 @@ impl App {
             _ => (Vec::new(), Vec::new(), None, None, Vec::new()),
         };
         panel.extend(open.advised.lines());
-        let right = match open.panel {
-            Panel::Links(_) => open.advised.right().unwrap_or_default(),
+        let summary = open.summary.as_ref().filter(|_| open.panel == Panel::None);
+        panel.extend(summary.map(|summary| summary.lines(width)).unwrap_or_default());
+        let hint = hint.or_else(|| match summary? {
+            Summary { said: None, .. } => Some(list::hint(&[("Esc", "cancel")])),
+            Summary { .. } => Some(keys(&["global.agent", "links.close"])),
+        });
+        let right = match (&open.panel, summary) {
+            (Panel::Links(_), _) => open.advised.right().unwrap_or_default(),
+            (_, Some(summary)) => {
+                let what = summary.redacted.replaced();
+                vec![run("agent saw placeholders for", Tok::Dim), run(format!(" {what}"), Tok::Fg)]
+            }
             _ => self.alerts(),
         };
         let place = open.thread.iter().position(|id| *id == open.id).map_or(1, |at| at + 1);
@@ -491,6 +615,7 @@ impl App {
                 left: agent.or_else(|| self.prompt_left()).or(left),
                 right,
                 command: command.or(hint),
+                agent: self.agent,
             },
             width,
             height,
@@ -599,6 +724,11 @@ impl App {
             },
             "links.close" | "attachments.close" => self.set_panel(Panel::None, true),
             "global.back" if listed => self.set_panel(Panel::None, true),
+            "global.back" if open.summary.is_some() => {
+                if self.end_summary() {
+                    self.say(say::plain("Agent stopped").then("nothing changed"));
+                }
+            }
             "global.back" => self.close_reader(),
             "links.number" => self.link(i + 1),
             "links.choose" if i < 2 => open.panel = Panel::Links(step(links)),
@@ -613,7 +743,7 @@ impl App {
             "global.command" => self.mode = Mode::Command(Editor::default()),
             "global.help" => self.mode = Mode::Help(String::new(), 0),
             "global.undo" => self.undo(),
-            "global.agent" => self.agent_menu(),
+            "global.agent" => self.agent_menu("global.agent"),
             "global.redraw" => self.redraw = true,
             "global.calendar" => self.calendar_open(None),
             _ => {}

@@ -1,0 +1,58 @@
+name: codeql
+
+# The code that ships, read by CodeQL: what it reads and what it leaves out
+# is in .github/codeql/config.yml (ADR-066). The ruleset requires the tool
+# CodeQL by name, not this workflow's jobs, so their names are free.
+#
+# No path filter on any trigger. The ruleset holds a pull request until
+# CodeQL has reported on its head, and a workflow that never runs for a
+# markdown-only change would leave that pull request waiting for good. A
+# run over prose costs minutes and finds nothing new.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  # Queries change with each CodeQL release; the code on main is read
+  # against them weekly even when nobody pushes.
+  schedule:
+    - cron: '43 4 * * 3'
+
+# Reading the code and uploading what was found. GitHub's own template adds
+# `actions: read` and `packages: read`, which only a private repository or
+# a private query pack needs.
+permissions:
+  contents: read
+  security-events: write
+
+# A push to a pull request makes the scan before it worthless. A scan of
+# main is never cancelled: it is what a pull request's alerts are compared
+# with.
+concurrency:
+  group: codeql-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # No Python: the only Python here is test helpers, which the config
+        # leaves out, and CodeQL fails a language it finds no code for. A
+        # Python file outside the tests needs `python` in this list.
+        language: [actions, javascript-typescript, rust]
+    steps:
+      - uses: actions/checkout@v7
+      # Nothing is built for any of the three. `paths-ignore` is honoured
+      # only where CodeQL reads the source without a build, so a build mode
+      # other than none would let the tests in.
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+          config-file: ./.github/codeql/config.yml
+      - uses: github/codeql-action/analyze@v4
+        with:
+          category: /language:${{ matrix.language }}

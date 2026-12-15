@@ -235,7 +235,8 @@ nothing, and exits non-zero when something is wrong:
   it was last read. Doctor does not ask the calendar's server; `tuimex
   sync` does
 - the keyring answers; whether `gpg` is on the path; which editor compose
-  will open; whether the `[agent]` command exists (it is found, never run);
+  will open; whether the `[agent]` command exists (it is found, and run only by
+  `tuimex doctor --agent`);
   whether this terminal draws pictures
 - every file and directory under tuimex's four is readable by you alone
 

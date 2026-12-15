@@ -21,4 +21,4 @@
     home  Tomas Ferreira      Bike rack: still want it?               21 Nov    
                                                                                 
   7 of 24 - 1 message                               sending in 6s - 1 not sent  
-  Enter open - e archive - d trash - r reply - ? help                           
+  Enter open - e archive - d trash - r reply - c write - A agent - ? help       

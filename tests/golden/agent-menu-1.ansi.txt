@@ -2,6 +2,7 @@
 {fg}                                                                                                                        
 {fg}  {fg b}Agent{fg}                                                                                                                 
 {fg}    r   {dim}write a reply{fg}                                                                                                   
+{fg}    s   {dim}summarise the thread{fg}                                                                                            
 {fg}                                                                                                                        
 {fg}  {dim}nothing is sent until you pick{fg}                                                            sending in 6s{dim} · {err}1 not sent{fg}  
 {fg}  Esc {dim}cancel{fg}                                                                                                            

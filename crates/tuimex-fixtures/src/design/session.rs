@@ -4,7 +4,8 @@
 //! out, which can be told to refuse a move as a server would.
 
 use tuimex_core::{
-    AccountId, Action, Ask, Event, Folder, FolderId, Hit, Listed, MessageId, Origin, Query, Role, Section, Sort,
+    AccountId, Action, AgentAsk, Ask, Event, Folder, FolderId, Hit, Listed, MessageId, Origin, Query, Role, Section,
+    Sort,
 };
 
 use super::{
@@ -116,6 +117,9 @@ impl Fake {
                 };
                 let hits = if *query == SEARCH.0 { SEARCH.1.iter().filter_map(hit).collect() } else { Vec::new() };
                 vec![Event::Found { serial, hits, searched: folders().iter().map(|f| f.total).sum() }]
+            }
+            Action::Agent(AgentAsk::Triage { .. }) => {
+                vec![Event::AgentText { serial, text: Ok(super::AGENT_TRIAGE.to_string()) }]
             }
             Action::AgentLink(_) => vec![
                 Event::AgentAsked { serial, replaced: "1 person, 2 addresses".to_string() },

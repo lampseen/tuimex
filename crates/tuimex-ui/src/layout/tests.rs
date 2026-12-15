@@ -16,6 +16,7 @@ fn the_numbers_are_the_design_s_layout() {
          {DATE}, dateGap: {DATE_GAP} }},"
     ));
     has(format!("wordForms: {{ full: {}, mid: {}, tight: {} }},", WORD_FORMS[0], WORD_FORMS[1], WORD_FORMS[2]));
+    has(format!("suggest: {{ subject: {SUGGEST_SUBJECT}, least: {SUGGEST_LEAST} }},"));
     has(format!("measure: {MEASURE},"));
     has(format!(
         "preview: {{ besideFrom: {PREVIEW_BESIDE_FROM}, minHeight: {PREVIEW_MIN_HEIGHT}, share: 0.{PREVIEW_SHARE}, \

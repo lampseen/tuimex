@@ -195,7 +195,7 @@ pub enum Protocol {
 /// The certificate `server` presents, without signing in or sending it
 /// anything past the handshake (and, before it, the request to start TLS).
 pub fn certificate(server: &Server, protocol: Protocol) -> Result<Seen, RemoteError> {
-    let provider = Arc::new(rustls::crypto::ring::default_provider());
+    let provider = Arc::new(rustls::crypto::aws_lc_rs::default_provider());
     let roots = system_roots();
     // With no roots, or none that parse, nothing is vouched for.
     let roots = (!roots.is_empty())
@@ -216,7 +216,7 @@ pub fn certificate(server: &Server, protocol: Protocol) -> Result<Seen, RemoteEr
 /// What the certificate is checked against: the account's pinned one, or
 /// the system's roots when it has none.
 fn tls_config(account: &str, pinned: Option<Vec<u8>>) -> Result<ClientConfig, RemoteError> {
-    let provider = Arc::new(rustls::crypto::ring::default_provider());
+    let provider = Arc::new(rustls::crypto::aws_lc_rs::default_provider());
     let builder =
         ClientConfig::builder_with_provider(provider.clone()).with_safe_default_protocol_versions().map_err(lost)?;
     let Some(certificate) = pinned else {

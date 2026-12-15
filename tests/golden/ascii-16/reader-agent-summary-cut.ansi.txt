@@ -1,0 +1,40 @@
+{default}  {default b}F1 Mail{default}   {brightblack}F2 Calendar{default}                                                                                                 
+{default}  {default b}Re: Contract draft v3 for the Halden account{default}                                                    {brightblack}3 of 3 in the thread{default}  
+{default}                                                                                                                        
+{default}    {brightblack}From     {default b}Priya Raman{default} {brightblack}<priya@example.net>{default}                                                                            
+{default}    {brightblack}To       {default}Robin Vale {brightblack}<robin.vale@example.org>{default}                                                                        
+{default}    {brightblack}Date     {default}Mon 23 Nov 2026 11:32                                                                                      
+{default}    {brightblack}Files    {default}halden-bank-details.pdf {brightblack}96 KB{default}                                                                              
+{default}                                                                                                                        
+{default}    {yellow}^ Sender differs from the thread{brightblack} - earlier messages came from priya@example.org{default}                                     
+{default}                                                                                                                        
+{default}    Hi Robin,                                                                                                           
+{default}                                                                                                                        
+{default}    One more change before you sign: our bank details have changed, and the new                                         
+{default}    ones are in the attached PDF. Please use them for the first invoice and                                             
+{default}    confirm today, because the board date has moved up.                                                                 
+{default}                                                                                                                        
+{default}    Priya                                                                                                               
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}                                                                                                                        
+{default}    {cyan}% Summary by an agent{brightblack} - from the 3 messages of the thread{default}                                                           
+{default}    Priya sent draft v3 of the Halden contract; two points need your decision.                                          
+{default}    Halden asks for 45 days instead of 30, with the first invoice at signing.                                           
+{default}    Dmitri agrees to 45 days and to being a named support contact.                                                      
+{default}    The latest message asks you to pay new bank details today, from a PDF.                                              
+{default}    A reply is wanted by Wednesday; their board meets on the 27th.                                                      
+{default}    The liability cap, the term and schedule B are unchanged.                                                           
+{default}    {brightblack}Cut at 6 lines. Summary only. Nothing was changed, and nothing is kept.{default}                                             
+{default}                                                                                                                        
+{default}                                                                      {brightblack}agent saw placeholders for{default} 3 people, 4 addresses  
+{default}  A {brightblack}agent - {default}Esc {brightblack}close{default}                                                                                                   
