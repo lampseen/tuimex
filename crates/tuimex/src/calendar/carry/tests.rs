@@ -181,6 +181,12 @@ pub(crate) fn mail(n: u32, from: &str, method: &str, ics: &str) -> Vec<u8> {
     .into_bytes()
 }
 
+/// When a server says a message arrived: an hour ago by the clock the
+/// engine reads, because a sync brings the bodies of recent mail alone.
+pub(crate) fn recent() -> Timestamp {
+    Timestamp(now() - 3_600)
+}
+
 pub(crate) fn id(local: bool, uid: &str) -> EventId {
     EventId { account: AccountId("work".into()), local, uid: uid.into(), occurrence: None }
 }
@@ -334,7 +340,7 @@ impl Rig {
     /// `held` invitations.
     pub fn deliver(&self, messages: &[Vec<u8>], held: usize) {
         for raw in messages {
-            self.server.deliver("INBOX", raw, Flags::default(), Timestamp(1_795_435_200));
+            self.server.deliver("INBOX", raw, Flags::default(), recent());
         }
         let post = Post { engines: &self.engines, store: &self.store };
         let deadline = Instant::now() + PATIENCE;

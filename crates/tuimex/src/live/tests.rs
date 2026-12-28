@@ -74,7 +74,7 @@ fn server(subjects: &[(u32, &str)]) -> FakeServer {
     server.add_folder("Archive", &["\\Archive"], 8);
     server.add_folder("Trash", &["\\Trash"], 9);
     for (n, subject) in subjects {
-        server.deliver("INBOX", &message(*n, subject), Flags::default(), Timestamp(1_795_435_200));
+        server.deliver("INBOX", &message(*n, subject), Flags::default(), rig::recent());
     }
     server
 }
@@ -278,7 +278,7 @@ fn two_accounts_are_one_list_that_follows_their_servers_and_changes_them() {
 
     // A message arriving on a server appears with no key pressed, and the
     // cursor stays on the message it was on.
-    s.work.deliver("INBOX", &message(30, "Just arrived"), Flags::default(), Timestamp(1_795_435_300));
+    s.work.deliver("INBOX", &message(30, "Just arrived"), Flags::default(), Timestamp(rig::recent().0 + 100));
     s.until("new mail", shows("Just arrived"));
     assert!(s.cursor().contains("Cabin weekend"), "{}", s.cursor());
 
@@ -888,7 +888,7 @@ fn an_invitation_in_mail_is_answered_in_the_calendar_and_u_takes_the_reply_and_t
     let part = rig::invitation("planning@example.com", 0, Some("REQUEST"), "").replace("20261126", &day);
     let invitation = rig::mail(1, "Lars Holm <lars@example.com>", "REQUEST", &part);
     let deliver = |work: &FakeServer, _: &FakeServer| {
-        work.deliver("INBOX", &invitation, Flags::default(), Timestamp(1_795_435_200));
+        work.deliver("INBOX", &invitation, Flags::default(), rig::recent());
     };
     let mut s = Session::calendared("calendar-answer", deliver, rig::Kind::None);
     s.until("the invitation's mail", shows("Invitation 1"));
@@ -938,7 +938,7 @@ fn an_invitation_s_card_in_the_reader_answers_once_its_message_has_been_read() {
     let part = rig::invitation("planning@example.com", 0, Some("REQUEST"), "");
     let invitation = rig::mail(1, "Lars Holm <lars@example.com>", "REQUEST", &part);
     let deliver = |work: &FakeServer, _: &FakeServer| {
-        work.deliver("INBOX", &invitation, Flags::default(), Timestamp(1_795_435_200));
+        work.deliver("INBOX", &invitation, Flags::default(), rig::recent());
     };
     let mut s = Session::calendared("calendar-card", deliver, rig::Kind::None);
     s.until("the invitation's mail", shows("Invitation 1"));
